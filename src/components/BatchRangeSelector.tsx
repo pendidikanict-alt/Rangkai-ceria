@@ -133,10 +133,12 @@ export default function BatchRangeSelector({
             isPlayroom ? 'rounded-full' : 'rounded-lg'
           }`}
         >
-          <span>
-            {currentStart + 1}–{currentEnd}
+          <span className="inline-flex items-center gap-0.5">
+            <span>{currentStart + 1}</span>
+            <span className="text-ink-subtle">–</span>
+            <span>{currentEnd}</span>
           </span>
-          <span className="text-ink-subtle font-semibold">/{totalAyahs}</span>
+          <span className="text-ink-subtle font-semibold">/ {totalAyahs}</span>
           <ChevronDown className="h-3 w-3 text-emerald-brand" strokeWidth={2.8} />
         </button>
 

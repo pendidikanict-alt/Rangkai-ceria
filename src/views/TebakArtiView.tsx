@@ -278,7 +278,7 @@ export default function TebakArtiView({
           </button>
 
           <span className="font-display inline-flex items-center rounded-xl border-2 border-[#f0d17f] bg-brass-soft px-2.5 py-1 text-xs font-bold text-brass-deep sm:px-3 sm:text-sm">
-            Tebak Arti
+            Rangkai Arti
           </span>
 
           <button
@@ -320,7 +320,7 @@ export default function TebakArtiView({
                   : 'text-ink-muted hover:text-ink'
               }`}
             >
-              Kotak Kosong
+              Mandiri
             </button>
             <button
               type="button"
@@ -331,7 +331,7 @@ export default function TebakArtiView({
                   : 'text-ink-muted hover:text-ink'
               }`}
             >
-              Bayangan
+              Petunjuk
             </button>
           </div>
 
@@ -398,7 +398,7 @@ export default function TebakArtiView({
       )}
 
       {!loading && !errorMsg && !sessionDone && currentAyah && (
-        <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 overflow-hidden">
+        <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 overflow-y-auto pr-0.5 sm:gap-2.5">
           {/* Slim Progress Bar */}
           <div className="shrink-0 space-y-1">
             <div className="flex items-center justify-between text-[11px] text-ink-muted sm:text-xs">
@@ -419,24 +419,9 @@ export default function TebakArtiView({
             </div>
           </div>
 
-          {/* Surah name & separate Basmalah aligned on 1 clean row outside the answer box */}
-          <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
-            <p className="font-display shrink-0 text-xs font-bold text-ink sm:text-sm">
-              {surahMeta.name} · Ayat {currentAyah.numberInSurah}
-            </p>
-            {currentAyah.numberInSurah === 1 && shouldShowSeparateBasmalah(surahNumber) && (
-              <p
-                dir="rtl"
-                className="font-arabic-compact shrink-0 whitespace-nowrap text-right text-[clamp(1.05rem,2.6vw,1.48rem)] leading-[1.75] text-play-primary"
-              >
-                {BASMALAH_TEXT}
-              </p>
-            )}
-          </div>
-
-          {/* Upper Card: Arabic Display + Translation Slots */}
+          {/* Upper Card: Unified Header (Surah + Basmalah + Audio) + Generous Arabic Display + Translation Slots */}
           <div
-            className={`relative flex min-h-0 flex-[1.1] flex-col rounded-3xl border-2 bg-surface p-3.5 transition-colors sm:p-5 ${
+            className={`relative flex shrink-0 flex-col rounded-3xl border-2 bg-surface p-3.5 transition-colors sm:px-5 sm:py-4 ${
               solved
                 ? 'animate-correct-glow border-emerald-brand/60'
                 : wrongFlash
@@ -454,10 +439,21 @@ export default function TebakArtiView({
             )}
             <CelebrationBurst active={solved} variant="ayah" label="Maa Syaa Allah" />
 
-            <div className="flex shrink-0 items-center justify-center border-b-2 border-line pb-2 sm:justify-between">
-              <span className="font-display hidden text-xs font-semibold text-ink-muted sm:inline">
-                Dengarkan &amp; susun arti ayat
-              </span>
+            {/* Single Slim Card Header: Surah Title + Audio Controls */}
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-line pb-2.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                <p className="font-display shrink-0 text-xs font-bold text-ink sm:text-sm">
+                  {surahMeta.name} · Ayat {currentAyah.numberInSurah}
+                </p>
+                {currentAyah.numberInSurah === 1 && shouldShowSeparateBasmalah(surahNumber) && (
+                  <span
+                    dir="rtl"
+                    className="font-arabic-compact whitespace-nowrap text-[clamp(0.95rem,2vw,1.28rem)] leading-[1.6] text-play-primary"
+                  >
+                    {BASMALAH_TEXT}
+                  </span>
+                )}
+              </div>
               <AudioPlayButton
                 globalAyahNumber={currentAyah.globalNumber}
                 showLoop={true}
@@ -468,88 +464,86 @@ export default function TebakArtiView({
               />
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto pt-2.5 sm:pt-3">
-              <div className="flex min-h-full flex-col justify-between gap-2.5">
-                <div className="my-auto">
-                  <p
-                    dir="rtl"
-                    className={`font-arabic w-full whitespace-normal break-words text-center leading-[2.0] text-ink ${
-                      isLongArabic
-                        ? 'text-[clamp(1.5rem,3vw,2.15rem)]'
-                        : 'text-[clamp(1.75rem,3.8vw,2.65rem)]'
-                    }`}
-                  >
-                    {currentAyah.arabic}
-                  </p>
-                </div>
+            {/* Spacious Unclipped Arabic Display */}
+            <div className="flex min-h-[76px] items-center justify-center py-3 sm:min-h-[96px] sm:py-4">
+              <p
+                dir="rtl"
+                className={`font-arabic w-full whitespace-normal break-words text-center leading-[2.0] text-ink ${
+                  isLongArabic
+                    ? 'text-[clamp(1.45rem,3vw,2.1rem)]'
+                    : 'text-[clamp(1.85rem,4vw,2.7rem)]'
+                }`}
+              >
+                {currentAyah.arabic}
+              </p>
+            </div>
 
-                <div className="border-t-2 border-line pt-2.5">
-                  <p className="font-display text-[11px] font-semibold text-brass-deep sm:text-xs">
-                    Susunan Arti Ayat
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {targetChunks.map((chunk, idx) => {
-                      const placed = placedChunks[idx];
-                      const isNext = idx === placedChunks.length && !solved;
+            {/* Translation Slots */}
+            <div className="shrink-0 border-t-2 border-line pt-2.5">
+              <p className="font-display text-[11px] font-semibold text-brass-deep sm:text-xs">
+                Susunan Arti Ayat
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {targetChunks.map((chunk, idx) => {
+                  const placed = placedChunks[idx];
+                  const isNext = idx === placedChunks.length && !solved;
 
-                      if (placed) {
-                        return (
-                          <div
-                            key={placed.id}
-                            className="animate-slot-settle rounded-xl border-2 border-brass/50 bg-brass-soft px-3 py-1.5 text-[clamp(0.78rem,1.45vw,0.95rem)] font-semibold text-ink shadow-[0_3px_0_#ebd18d]"
-                          >
-                            {placed.text}
-                          </div>
-                        );
-                      }
+                  if (placed) {
+                    return (
+                      <div
+                        key={placed.id}
+                        className="animate-slot-settle rounded-xl border-2 border-brass/50 bg-brass-soft px-3 py-1.5 text-[clamp(0.78rem,1.45vw,0.95rem)] font-semibold text-ink shadow-[0_3px_0_#ebd18d]"
+                      >
+                        {placed.text}
+                      </div>
+                    );
+                  }
 
-                      return (
-                        <div
-                          key={`t-slot-${idx}`}
-                          className={`flex min-w-[82px] items-center justify-center rounded-xl border-2 border-dashed px-3 py-1.5 text-xs transition-colors sm:text-sm ${
-                            isNext && wrongFlash
-                              ? 'animate-shake border-rose-err bg-rose-soft/60'
-                              : isNext
-                              ? 'border-brass bg-brass-soft/35'
-                              : 'border-line-strong bg-canvas/80'
-                          }`}
-                        >
-                          {level === 1 ? (
-                            <span className="select-none text-ink/12 blur-[1.2px]">{chunk}</span>
-                          ) : (
-                            <span className="font-display tabular-nums text-xs font-semibold text-ink-subtle">
-                              Bagian {idx + 1}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                  return (
+                    <div
+                      key={`t-slot-${idx}`}
+                      className={`flex min-w-[82px] items-center justify-center rounded-xl border-2 border-dashed px-3 py-1.5 text-xs transition-colors sm:text-sm ${
+                        isNext && wrongFlash
+                          ? 'animate-shake border-rose-err bg-rose-soft/60'
+                          : isNext
+                          ? 'border-brass bg-brass-soft/35'
+                          : 'border-line-strong bg-canvas/80'
+                      }`}
+                    >
+                      {level === 1 ? (
+                        <span className="select-none text-ink/12 blur-[1.2px]">{chunk}</span>
+                      ) : (
+                        <span className="font-display tabular-nums text-xs font-semibold text-ink-subtle">
+                          Bagian {idx + 1}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
 
           {/* Lower Card: Shuffled Translation Bank */}
-          <div className="flex min-h-0 flex-1 flex-col rounded-3xl border-2 border-line bg-surface p-3.5 shadow-[0_5px_0_#e4ebe5] sm:p-4">
+          <div className="flex shrink-0 flex-1 flex-col rounded-3xl border-2 border-line bg-surface p-3.5 shadow-[0_5px_0_#e4ebe5] sm:px-5 sm:py-4">
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-2.5">
               <p className="font-display text-xs font-bold text-ink sm:text-sm">
                 Ketuk potongan arti secara berurutan
               </p>
-              <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={handleHint}
                   disabled={solved}
-                  className="toy-btn-white font-display inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-[#f0d998] bg-brass-soft px-3 py-1 text-xs font-semibold text-brass-deep disabled:opacity-40"
+                  className="font-display inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-b-[3px] border-sunny-gold bg-sunny-tint px-3 text-xs font-bold text-on-sunny-tint transition-transform duration-150 hover:bg-[#ffe2c4] active:translate-y-0.5 disabled:opacity-40 sm:h-9"
                 >
-                  <Lightbulb className="h-3.5 w-3.5 text-brass" />
+                  <Lightbulb className="h-3.5 w-3.5 text-brass-deep" />
                   <span>Bantuan</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => initBoard(currentAyah)}
-                  className="toy-btn-white font-display inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink-muted hover:text-ink"
+                  className="font-display inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-b-[3px] border-play-outline bg-play-surface-low px-3 text-xs font-bold text-ink transition-transform duration-150 hover:bg-[#ede8dc] active:translate-y-0.5 sm:h-9"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Acak</span>
@@ -557,7 +551,7 @@ export default function TebakArtiView({
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="flex-1 py-0.5">
               {bankChunks.length > 0 ? (
                 <div className="flex flex-wrap gap-2 sm:gap-2.5">
                   {bankChunks.map((token) => (
@@ -565,7 +559,7 @@ export default function TebakArtiView({
                       key={token.id}
                       type="button"
                       onClick={() => handlePick(token)}
-                      className={`cursor-pointer rounded-2xl border-2 px-3.5 py-2 text-left text-[clamp(0.8rem,1.5vw,0.98rem)] font-semibold sm:px-4 ${
+                      className={`cursor-pointer rounded-2xl border-2 px-3.5 py-2 text-left text-[clamp(0.82rem,1.5vw,0.98rem)] font-semibold sm:px-4 ${
                         wrongId === token.id
                           ? 'animate-shake border-rose-err bg-rose-soft text-rose-err shadow-[0_3px_0_#e7b4af]'
                           : 'toy-tile border-[#e4d5ad] bg-canvas text-ink hover:border-brass hover:bg-brass-soft/50'
@@ -591,7 +585,7 @@ export default function TebakArtiView({
             </div>
 
             {/* Docked Non-Jumping Feedback & Action Row */}
-            <div className="mt-2 flex h-10 shrink-0 items-center justify-between gap-3 border-t-2 border-line pt-2">
+            <div className="mt-3 flex min-h-10 shrink-0 items-center justify-between gap-3 border-t-2 border-line pt-2.5">
               {solved ? (
                 <>
                   <span className="font-display truncate text-xs font-semibold text-emerald-brand sm:text-sm">

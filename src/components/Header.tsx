@@ -17,6 +17,8 @@ import {
   ListOrdered,
   Sparkles,
   Gamepad2,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import type {
   AppRoute,
@@ -39,6 +41,8 @@ interface HeaderProps {
   onStartArti?: (surahNumber: number, level: GameLevel) => void;
   onSelectProfile: (id: string) => void;
   onAddProfile: (name: string) => void;
+  onRenameProfile: (id: string, name: string) => void;
+  onDeleteProfile: (id: string) => void;
   onSelectArabicFont: (fontId: ArabicFontId) => void;
   onRequestUnlock: (reason?: string) => void;
 }
@@ -78,7 +82,7 @@ const NAV_ITEMS: {
   },
   {
     id: 'tebak-arti',
-    label: 'Tebak Arti',
+    label: 'Rangkai Arti',
     mobileLabel: 'Arti',
     Icon: BookOpenText,
     activeBg: 'bg-brass text-white',
@@ -118,6 +122,8 @@ export default function Header({
   onStartArti,
   onSelectProfile,
   onAddProfile,
+  onRenameProfile,
+  onDeleteProfile,
   onSelectArabicFont,
   onRequestUnlock,
 }: HeaderProps) {
@@ -125,6 +131,9 @@ export default function Header({
   const [navMenuOpen, setNavMenuOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [showAdd, setShowAdd] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const mobileSheetRef = useRef<HTMLDivElement>(null);
 
@@ -139,6 +148,9 @@ export default function Header({
       }
       setMenuOpen(false);
       setShowAdd(false);
+      setEditingId(null);
+      setEditingName('');
+      setConfirmDeleteId(null);
     }
     if (menuOpen) {
       document.addEventListener('mousedown', handleOutside);
@@ -150,6 +162,9 @@ export default function Header({
     setMenuOpen(false);
     setShowAdd(false);
     setNewName('');
+    setEditingId(null);
+    setEditingName('');
+    setConfirmDeleteId(null);
   }
 
   function handleCreate(e: React.FormEvent) {
@@ -158,6 +173,15 @@ export default function Header({
     if (!trimmed) return;
     onAddProfile(trimmed);
     closeMenu();
+  }
+
+  function handleRenameSubmit(e: React.FormEvent, id: string) {
+    e.preventDefault();
+    const trimmed = editingName.trim();
+    if (!trimmed) return;
+    onRenameProfile(id, trimmed);
+    setEditingId(null);
+    setEditingName('');
   }
 
   const activeIdx = Math.max(
@@ -183,32 +207,141 @@ export default function Header({
       <div className="space-y-1.5">
         {profiles.map((p, idx) => {
           const isActive = p.id === activeProfile.id;
+          const isEditing = editingId === p.id;
+          const isConfirmingDelete = confirmDeleteId === p.id;
           const avatarPalette = AVATAR_PALETTES[idx % AVATAR_PALETTES.length];
+
+          if (isEditing) {
+            return (
+              <form
+                key={p.id}
+                onSubmit={(e) => handleRenameSubmit(e, p.id)}
+                className="space-y-2 rounded-2xl border-2 border-emerald-brand bg-emerald-tint/45 p-2.5"
+              >
+                <input
+                  type="text"
+                  value={editingName}
+                  onChange={(e) => setEditingName(e.target.value)}
+                  placeholder="Nama baru..."
+                  maxLength={24}
+                  autoFocus
+                  className="w-full rounded-xl border-2 border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-ink placeholder:text-ink-subtle focus:border-emerald-brand focus:outline-none"
+                />
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="submit"
+                    className="toy-btn-primary font-display flex-1 cursor-pointer rounded-xl bg-emerald-brand px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-brand-hover"
+                  >
+                    Simpan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(null);
+                      setEditingName('');
+                    }}
+                    className="font-display cursor-pointer rounded-xl border-2 border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </form>
+            );
+          }
+
+          if (isConfirmingDelete) {
+            return (
+              <div
+                key={p.id}
+                className="flex items-center justify-between gap-2 rounded-2xl border-2 border-rose-err/50 bg-rose-soft/75 px-3 py-2"
+              >
+                <span className="font-display min-w-0 truncate text-xs font-bold text-rose-err">
+                  Hapus {p.name}?
+                </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteProfile(p.id);
+                      setConfirmDeleteId(null);
+                    }}
+                    className="font-display cursor-pointer rounded-lg bg-rose-err px-2.5 py-1 text-[11px] font-bold text-white hover:opacity-90"
+                  >
+                    Ya
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(null)}
+                    className="font-display cursor-pointer rounded-lg border border-line bg-surface px-2 py-1 text-[11px] font-semibold text-ink-muted hover:text-ink"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </div>
+            );
+          }
+
           return (
-            <button
+            <div
               key={p.id}
-              type="button"
-              onClick={() => {
-                onSelectProfile(p.id);
-                closeMenu();
-              }}
-              className={`font-display flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-2xl border-2 px-3 py-2.5 text-left text-sm transition-all ${
+              className={`flex w-full items-center justify-between gap-1.5 rounded-2xl border-2 px-2.5 py-2 transition-all ${
                 isActive
-                  ? 'border-emerald-brand bg-emerald-tint font-bold text-emerald-brand shadow-[0_2px_0_#b8e2d1]'
-                  : 'border-line bg-canvas font-semibold text-ink hover:border-line-strong hover:bg-surface-muted'
+                  ? 'border-emerald-brand bg-emerald-tint text-emerald-brand shadow-[0_2px_0_#b8e2d1]'
+                  : 'border-line bg-canvas text-ink hover:border-line-strong hover:bg-surface-muted'
               }`}
             >
-              <span className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectProfile(p.id);
+                  closeMenu();
+                }}
+                className="font-display flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left text-sm"
+              >
                 <span
                   aria-hidden="true"
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${avatarPalette}`}
                 >
                   {p.name.charAt(0).toUpperCase()}
                 </span>
-                <span className="truncate">{p.name}</span>
-              </span>
-              {isActive && <Check className="h-4 w-4 shrink-0" />}
-            </button>
+                <span className={`truncate ${isActive ? 'font-bold' : 'font-semibold'}`}>
+                  {p.name}
+                </span>
+                {isActive && <Check className="h-3.5 w-3.5 shrink-0" />}
+              </button>
+
+              <div className="flex shrink-0 items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDeleteId(null);
+                    setShowAdd(false);
+                    setEditingId(p.id);
+                    setEditingName(p.name);
+                  }}
+                  aria-label={`Ubah nama ${p.name}`}
+                  title="Ubah nama"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-surface hover:text-emerald-brand"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                {profiles.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(null);
+                      setShowAdd(false);
+                      setConfirmDeleteId(p.id);
+                    }}
+                    aria-label={`Hapus profil ${p.name}`}
+                    title="Hapus profil"
+                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-rose-soft hover:text-rose-err"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
           );
         })}
       </div>
@@ -329,37 +462,21 @@ export default function Header({
   return (
     <>
       <header className="no-print sticky top-0 z-40 bg-white shadow-[0_6px_22px_-12px_rgba(19,150,114,0.22)]">
-        <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-3 px-4 sm:h-[76px] sm:gap-8 sm:px-8">
-          {/* Zone 1: Prominent Emblem + Multi-Tone Brand Wordmark */}
+        <div className="mx-auto flex h-[62px] max-w-6xl items-center justify-between gap-2 px-3 sm:h-[76px] sm:gap-8 sm:px-8">
+          {/* Zone 1: Official Rangkai Ayat Ceria Header Logo */}
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="group flex min-w-0 shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-brand"
+            aria-label="Rangkai Ayat Ceria — Beranda"
+            className="group flex min-w-0 shrink-0 cursor-pointer items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-brand"
           >
-            <span
-              aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#f2d381] bg-gradient-to-br from-[#fff7dc] to-[#e6f7f0] shadow-[0_3px_0_#e5cf8e] transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105"
-            >
-              <svg viewBox="0 0 32 32" className="h-6 w-6" fill="none">
-                <path
-                  d="M16 11.5C13.6 9.9 10.1 9.5 6 10.2V23.2C9.8 22.6 13.4 23 16 24.8C18.6 23 22.2 22.6 26 23.2V10.2C21.9 9.5 18.4 9.9 16 11.5Z"
-                  fill="#139672"
-                />
-                <path
-                  d="M16 13.1C14 11.8 11.2 11.5 8.1 12V21C11 20.6 13.8 20.9 16 22.4C18.2 20.9 21 20.6 23.9 21V12C20.8 11.5 18 11.8 16 13.1Z"
-                  fill="#FFFDF5"
-                />
-                <path d="M16 13.1V22.4" stroke="#B7DEC9" strokeWidth="1.4" strokeLinecap="round" />
-                <path
-                  d="M16 3.5L17.3 6.7L20.5 8L17.3 9.3L16 12.5L14.7 9.3L11.5 8L14.7 6.7L16 3.5Z"
-                  fill="#E69512"
-                />
-              </svg>
-            </span>
-            <span className="font-title kid-sticker-text text-[1.45rem] leading-none sm:text-[1.75rem]">
-              <span className="text-emerald-brand">Rangkai </span>
-              <span className="text-brass">Ayat </span>
-              <span className="text-sky-brand">Ceria</span>
+            <span className="relative block h-10 aspect-[1424/438] overflow-hidden transition-transform duration-200 group-hover:scale-[1.03] sm:h-[54px]">
+              <img
+                src="/assets/aistudio/Rangkai_Ayat_Ceria_App_Branding_caf77c82.png"
+                alt="Rangkai Ayat Ceria"
+                className="pointer-events-none absolute left-[-4.78%] top-[-59.36%] h-auto w-[107.87%] max-w-none select-none mix-blend-multiply"
+                draggable={false}
+              />
             </span>
           </button>
 
@@ -390,7 +507,7 @@ export default function Header({
           </nav>
 
           {/* Zone 3: Demo Status + Profile Button */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() =>
@@ -399,7 +516,7 @@ export default function Header({
                   : onRequestUnlock('Buka Paket Lengkap untuk menikmati 114 surah & semua permainan!')
               }
               aria-label={isPremium ? 'Paket Lengkap' : 'Mode Demo'}
-              className={`font-display inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border-2 px-2.5 text-xs font-bold transition-all sm:px-3 ${
+              className={`font-display inline-flex h-9 w-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 text-xs font-bold transition-all sm:h-10 sm:w-auto sm:rounded-2xl sm:px-3 ${
                 isPremium
                   ? 'border-[#b4e2cf] bg-emerald-tint text-emerald-brand hover:bg-[#d8f3e8]'
                   : 'border-[#ebd088] bg-brass-soft text-brass-deep shadow-[0_2px_0_#e6d08e] hover:bg-[#ffecb8]'
@@ -424,11 +541,11 @@ export default function Header({
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-expanded={menuOpen}
                 aria-label="Pilih profil dan font Arab"
-                className="toy-btn-white font-display flex h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-line-strong bg-white pl-1.5 pr-2 text-sm font-bold text-ink hover:border-emerald-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-brand sm:gap-2 sm:pr-3"
+                className="toy-btn-white font-display flex h-9 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-xl border-2 border-line-strong bg-white pl-1 pr-1.5 text-sm font-bold text-ink hover:border-emerald-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-brand sm:h-10 sm:gap-2 sm:rounded-2xl sm:pl-1.5 sm:pr-3"
               >
                 <span
                   aria-hidden="true"
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${activeAvatarStyle}`}
+                  className={`flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold sm:h-7 sm:w-7 sm:rounded-xl ${activeAvatarStyle}`}
                 >
                   {activeProfile.name.charAt(0).toUpperCase()}
                 </span>
@@ -436,7 +553,7 @@ export default function Header({
                   {activeProfile.name}
                 </span>
                 <ChevronDown
-                  className={`h-4 w-4 text-ink-subtle transition-transform duration-150 ${
+                  className={`h-3.5 w-3.5 text-ink-subtle transition-transform duration-150 sm:h-4 sm:w-4 ${
                     menuOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -545,7 +662,7 @@ export default function Header({
                     onStartSusun ? onStartSusun(lastSurah, 'kata', 2) : onNavigate('susun-ayat'),
                 },
                 {
-                  label: 'Tebak Arti',
+                  label: 'Rangkai Arti',
                   desc: 'Cari arti yang pas',
                   Icon: BookOpenText,
                   cardClass:
@@ -572,8 +689,8 @@ export default function Header({
                       : onRequestUnlock('Permainan Sambung Ayat tersedia di Paket Lengkap.'),
                 },
                 {
-                  label: 'Ayat Hilang',
-                  desc: 'Isi bagian kosong',
+                  label: 'Lengkapi Kata',
+                  desc: 'Cari kata yang pas',
                   Icon: HelpCircle,
                   cardClass:
                     'bg-[#f4f0ff] border-[#b7a5ee] text-[#4c389e] shadow-[0_4px_0_#9f8be0]',
@@ -583,11 +700,11 @@ export default function Header({
                   action: () =>
                     isSubModeUnlocked('hilang', isPremium)
                       ? onStartSusun?.(lastSurah, 'hilang', 2)
-                      : onRequestUnlock('Permainan Ayat Hilang tersedia di Paket Lengkap.'),
+                      : onRequestUnlock('Permainan Lengkapi Kata tersedia di Paket Lengkap.'),
                 },
                 {
-                  label: 'Pasangan Kartu',
-                  desc: 'Cocokkan kartunya',
+                  label: 'Balik Kartu Ayat',
+                  desc: 'Padukan ayat & arti',
                   Icon: LayoutGrid,
                   cardClass:
                     'bg-[#e8faf8] border-[#66d0c3] text-[#0c6b60] shadow-[0_4px_0_#59bdb1]',
@@ -597,7 +714,7 @@ export default function Header({
                   action: () =>
                     isSubModeUnlocked('pasangan', isPremium)
                       ? onStartSusun?.(lastSurah, 'pasangan', 2)
-                      : onRequestUnlock('Permainan Pasangan Kartu tersedia di Paket Lengkap.'),
+                      : onRequestUnlock('Permainan Balik Kartu Ayat tersedia di Paket Lengkap.'),
                 },
                 {
                   label: 'Urutan Ayat',

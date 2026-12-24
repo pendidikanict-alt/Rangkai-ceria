@@ -211,7 +211,7 @@ export default function PremiumLockModal({
                     </li>
                     <li className="flex items-start gap-2">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-brand" />
-                      <span>Mode Susun Kata &amp; Tebak Arti</span>
+                      <span>Mode Susun Kata &amp; Rangkai Arti</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-brand" />

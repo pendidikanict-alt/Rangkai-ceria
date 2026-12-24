@@ -463,83 +463,84 @@ export default function AudioPlayButton({
   if (!url && !showRecorder) return null;
 
   if (variant === 'playroom') {
+    const hasClip = Boolean(recUrl && (recState === 'ready' || recState === 'playing'));
     return (
-      <div className="flex w-full items-center gap-1.5 sm:w-auto sm:gap-2">
-        {url && (
-          <button
-            type="button"
-            onClick={handleToggle}
-            aria-pressed={status === 'playing' || status === 'loading'}
-            aria-label={
-              status === 'playing' || status === 'loading'
-                ? 'Hentikan audio ayat'
-                : status === 'error'
-                ? 'Audio gagal dimuat, ketuk untuk coba lagi'
-                : 'Putar audio ayat'
-            }
-            className={`font-display inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 border-b-4 px-3 py-1 text-xs font-bold transition-transform duration-150 active:translate-y-0.5 sm:flex-none sm:px-4 ${
-              status === 'playing' || status === 'loading'
-                ? 'border-sky-brand bg-sky-tint text-on-sky-tint'
-                : status === 'error'
-                ? 'border-play-outline bg-play-surface-low text-ink-subtle'
-                : 'border-sky-rim bg-sky-tint text-on-sky-tint hover:bg-[#d8ebff]'
-            }`}
-          >
-            {status === 'loading' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : status === 'playing' ? (
-              <Square className="h-3 w-3 fill-current" />
-            ) : (
-              <Volume2 className="h-3.5 w-3.5" />
-            )}
-            <span>
-              {status === 'loading'
-                ? 'Henti...'
-                : status === 'playing'
-                ? loopCount > 1 && showLoop
-                  ? `Henti (${playedOnce}/${loopCount})`
-                  : 'Henti'
-                : status === 'error'
-                ? 'Coba Lagi'
-                : label}
-            </span>
-          </button>
-        )}
-
-        {url && showLoop && (
-          <button
-            type="button"
-            onClick={() => {
-              if (!isPremium && onRequestUnlock) {
-                onRequestUnlock('Fitur ulangi audio otomatis (3× / 5×) tersedia di Paket Lengkap.');
-                return;
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <div className="flex shrink-0 flex-nowrap items-center gap-1 sm:gap-1.5">
+          {url && (
+            <button
+              type="button"
+              onClick={handleToggle}
+              aria-pressed={status === 'playing' || status === 'loading'}
+              aria-label={
+                status === 'playing' || status === 'loading'
+                  ? 'Hentikan audio ayat'
+                  : status === 'error'
+                  ? 'Audio gagal dimuat, ketuk untuk coba lagi'
+                  : 'Putar audio ayat'
               }
-              cycleLoop();
-            }}
-            title={
-              isPremium
-                ? 'Ulangi bacaan otomatis'
-                : 'Ulangi bacaan otomatis (Paket Lengkap)'
-            }
-            className={`font-display tabular-nums inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border-2 border-b-4 px-3 py-1 text-xs font-bold transition-transform duration-150 active:translate-y-0.5 ${
-              !isPremium
-                ? 'border-sunny-gold bg-sunny-tint text-on-sunny-tint hover:bg-[#ffe3c7]'
-                : loopCount > 1
-                ? 'border-play-primary/60 bg-mint-tint text-on-mint-tint'
-                : 'border-play-outline bg-play-surface-low text-ink hover:bg-[#ede8dc]'
-            }`}
-          >
-            {isPremium ? (
-              <Repeat className="h-3.5 w-3.5" />
-            ) : (
-              <Lock className="h-3.5 w-3.5 text-brass-deep" />
-            )}
-            <span>{loopCount}×</span>
-          </button>
-        )}
+              className={`font-display inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border-2 border-b-[3px] px-2.5 text-[11px] font-bold transition-transform duration-150 active:translate-y-0.5 sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs ${
+                status === 'playing' || status === 'loading'
+                  ? 'border-sky-brand bg-sky-tint text-on-sky-tint'
+                  : status === 'error'
+                  ? 'border-play-outline bg-play-surface-low text-ink-subtle'
+                  : 'border-sky-rim bg-sky-tint text-on-sky-tint hover:bg-[#d8ebff]'
+              }`}
+            >
+              {status === 'loading' ? (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+              ) : status === 'playing' ? (
+                <Square className="h-3 w-3 shrink-0 fill-current" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>
+                {status === 'loading'
+                  ? 'Muat...'
+                  : status === 'playing'
+                  ? loopCount > 1 && showLoop
+                    ? `${playedOnce}/${loopCount}`
+                    : 'Henti'
+                  : status === 'error'
+                  ? 'Ulang'
+                  : label}
+              </span>
+            </button>
+          )}
 
-        {showRecorder && (
-          <>
+          {url && showLoop && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPremium && onRequestUnlock) {
+                  onRequestUnlock('Fitur ulangi audio otomatis (3× / 5×) tersedia di Paket Lengkap.');
+                  return;
+                }
+                cycleLoop();
+              }}
+              title={
+                isPremium
+                  ? 'Ulangi bacaan otomatis'
+                  : 'Ulangi bacaan otomatis (Paket Lengkap)'
+              }
+              className={`font-display tabular-nums inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border-2 border-b-[3px] px-2 text-[11px] font-bold transition-transform duration-150 active:translate-y-0.5 sm:h-9 sm:px-2.5 sm:text-xs ${
+                !isPremium
+                  ? 'border-sunny-gold bg-sunny-tint text-on-sunny-tint hover:bg-[#ffe3c7]'
+                  : loopCount > 1
+                  ? 'border-play-primary/60 bg-mint-tint text-on-mint-tint'
+                  : 'border-play-outline bg-play-surface-low text-ink hover:bg-[#ede8dc]'
+              }`}
+            >
+              {isPremium ? (
+                <Repeat className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+              ) : (
+                <Lock className="h-3 w-3 shrink-0 text-brass-deep sm:h-3.5 sm:w-3.5" />
+              )}
+              <span>{loopCount}×</span>
+            </button>
+          )}
+
+          {showRecorder && (
             <button
               type="button"
               onClick={() => {
@@ -564,7 +565,7 @@ export default function AudioPlayButton({
                   ? `${recErrorHint} — ketuk untuk mencoba lagi`
                   : 'Rekam hafalanmu sendiri (tersimpan hanya di perangkat ini)'
               }
-              className={`font-display inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 border-b-4 px-3 py-1 text-xs font-bold transition-transform duration-150 active:translate-y-0.5 sm:flex-none sm:px-4 ${
+              className={`font-display inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border-2 border-b-[3px] px-2.5 text-[11px] font-bold transition-transform duration-150 active:translate-y-0.5 sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs ${
                 !isPremium
                   ? 'border-sunny-gold bg-sunny-tint text-on-sunny-tint hover:bg-[#ffe3c7]'
                   : recState === 'recording'
@@ -575,39 +576,39 @@ export default function AudioPlayButton({
               }`}
             >
               {!isPremium ? (
-                <Lock className="h-3.5 w-3.5 text-brass-deep" />
+                <Lock className="h-3 w-3 shrink-0 text-brass-deep sm:h-3.5 sm:w-3.5" />
               ) : recState === 'recording' ? (
-                <Square className="h-3 w-3 fill-current" />
+                <Square className="h-3 w-3 shrink-0 fill-current" />
               ) : recState === 'error' ? (
-                <MicOff className="h-3.5 w-3.5" />
+                <MicOff className="h-3.5 w-3.5 shrink-0" />
               ) : (
-                <Mic className="h-3.5 w-3.5" />
+                <Mic className="h-3.5 w-3.5 shrink-0" />
               )}
               <span>
                 {recState === 'recording'
-                  ? 'Stop Mic'
+                  ? 'Stop'
                   : recState === 'error'
                   ? 'Mic Off'
                   : 'Rekam'}
               </span>
             </button>
+          )}
+        </div>
 
-            {recUrl && (recState === 'ready' || recState === 'playing') && (
-              <button
-                type="button"
-                onClick={handlePlayRecording}
-                aria-pressed={recState === 'playing'}
-                className="font-display inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border-2 border-b-4 border-sunny-gold bg-sunny-tint px-3 py-1 text-xs font-bold text-on-sunny-tint transition-transform duration-150 active:translate-y-0.5"
-              >
-                {recState === 'playing' ? (
-                  <Square className="h-3 w-3 fill-current" />
-                ) : (
-                  <Play className="h-3 w-3 fill-current" />
-                )}
-                <span>{recState === 'playing' ? 'Stop' : 'Suaraku'}</span>
-              </button>
+        {showRecorder && hasClip && (
+          <button
+            type="button"
+            onClick={handlePlayRecording}
+            aria-pressed={recState === 'playing'}
+            className="font-display inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border-2 border-b-[3px] border-sunny-gold bg-sunny-tint px-2.5 text-[11px] font-bold text-on-sunny-tint transition-transform duration-150 active:translate-y-0.5 sm:h-9 sm:text-xs"
+          >
+            {recState === 'playing' ? (
+              <Square className="h-3 w-3 shrink-0 fill-current" />
+            ) : (
+              <Play className="h-3 w-3 shrink-0 fill-current" />
             )}
-          </>
+            <span>{recState === 'playing' ? 'Stop' : 'Suaraku'}</span>
+          </button>
         )}
       </div>
     );

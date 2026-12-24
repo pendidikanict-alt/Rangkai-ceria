@@ -8,7 +8,7 @@ export type SusunSubMode =
   | 'pasangan'
   | 'mutasyabihat';
 
-export type GameLevel = 1 | 2; // 1 = Dengan Bayangan (bantuan), 2 = Mandiri (tanpa bayangan)
+export type GameLevel = 1 | 2; // 1 = Mode Petunjuk (bantuan), 2 = Mandiri (tanpa petunjuk)
 
 export type ArabicFontId = 'madinah' | 'amiri' | 'scheherazade' | 'noto';
 
@@ -76,6 +76,31 @@ export interface PlayerProfile {
   soundEnabled: boolean;
   arabicFont?: ArabicFontId;
   lastSurahNumber?: number;
+  bonusStars?: number;
+  lastCheckInDate?: string | null;
+  checkInCycleDay?: number;
+  checkInHistory?: string[];
+}
+
+export interface CheckInReward {
+  day: number; // 1..7
+  bonusStars: number;
+  label: string;
+  isMilestone: boolean;
+}
+
+export interface CheckInDayItem extends CheckInReward {
+  status: 'claimed' | 'today' | 'upcoming';
+}
+
+export interface CheckInClaimResult {
+  state: AppState;
+  claimed: boolean;
+  bonusStarsAwarded: number;
+  newStreakDays: number;
+  dayInCycle: number;
+  isMilestone: boolean;
+  label: string;
 }
 
 export interface AppState {

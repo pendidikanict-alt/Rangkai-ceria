@@ -2,6 +2,9 @@ import type {
   AppState,
   ArabicFontId,
   AwardCard,
+  CheckInClaimResult,
+  CheckInDayItem,
+  CheckInReward,
   GameLevel,
   PlayerProfile,
   SurahProgress,
@@ -53,9 +56,32 @@ const FONT_MIGRATION_KEY = 'mushaf_play_font_madinah_v1';
 
 const STORAGE_KEY = 'mushaf_play_state_v1';
 
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
+function localDateKey(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
+
+function todayKey(): string {
+  return localDateKey();
+}
+
+function yesterdayKey(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return localDateKey(d);
+}
+
+export const DAILY_CHECKIN_REWARDS: CheckInReward[] = [
+  { day: 1, bonusStars: 1, label: 'Awal Semangat', isMilestone: false },
+  { day: 2, bonusStars: 1, label: 'Lanjut Murojaah', isMilestone: false },
+  { day: 3, bonusStars: 2, label: 'Konsisten!', isMilestone: true },
+  { day: 4, bonusStars: 2, label: 'Makin Kuat', isMilestone: false },
+  { day: 5, bonusStars: 2, label: 'Rajin Sekali', isMilestone: false },
+  { day: 6, bonusStars: 3, label: 'Hampir Puncak', isMilestone: false },
+  { day: 7, bonusStars: 5, label: 'Juara Pekanan', isMilestone: true },
+];
 
 function createProfile(id: string, name: string): PlayerProfile {
   return {
@@ -70,57 +96,19 @@ function createProfile(id: string, name: string): PlayerProfile {
     surahProgress: {},
     soundEnabled: true,
     arabicFont: 'madinah',
+    bonusStars: 0,
+    lastCheckInDate: null,
+    checkInCycleDay: 0,
+    checkInHistory: [],
   };
 }
 
 function createDefaultState(): AppState {
-  const first: PlayerProfile = {
-    id: 'profile-aisyah',
-    name: 'Aisyah',
-    createdAt: new Date().toISOString(),
-    streakDays: 3,
-    lastActiveDate: todayKey(),
-    totalAyahSolved: 11,
-    totalMutasyabihatSolved: 4,
-    mutasyabihatCorrect: 4,
-    soundEnabled: true,
-    arabicFont: 'madinah',
-    surahProgress: {
-      112: {
-        surahNumber: 112,
-        susunStars: 3,
-        artiStars: 3,
-        bestLevel: 2,
-        bestAccuracy: 100,
-        attempts: 2,
-        lastPlayed: new Date().toISOString(),
-      },
-      108: {
-        surahNumber: 108,
-        susunStars: 3,
-        artiStars: 2,
-        bestLevel: 1,
-        bestAccuracy: 92,
-        attempts: 1,
-        lastPlayed: new Date().toISOString(),
-      },
-      113: {
-        surahNumber: 113,
-        susunStars: 2,
-        artiStars: 0,
-        bestLevel: 1,
-        bestAccuracy: 85,
-        attempts: 1,
-        lastPlayed: new Date().toISOString(),
-      },
-    },
-  };
-
-  const second = createProfile('profile-umar', 'Umar');
+  const first = createProfile('profile-default', 'Pemain');
 
   return {
     activeProfileId: first.id,
-    profiles: [first, second],
+    profiles: [first],
     isPremium: false,
   };
 }
@@ -170,14 +158,136 @@ export function getActiveProfile(state: AppState): PlayerProfile {
 
 function updateStreak(profile: PlayerProfile): { streakDays: number; lastActiveDate: string } {
   const today = todayKey();
-  if (profile.lastActiveDate === today) {
+  if (profile.lastActiveDate === today || profile.lastCheckInDate === today) {
     return { streakDays: Math.max(1, profile.streakDays), lastActiveDate: today };
   }
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  if (profile.lastActiveDate === yesterday) {
+  const yesterday = yesterdayKey();
+  if (profile.lastActiveDate === yesterday || profile.lastCheckInDate === yesterday) {
     return { streakDays: profile.streakDays + 1, lastActiveDate: today };
   }
   return { streakDays: 1, lastActiveDate: today };
+}
+
+export function getCheckInStatus(profile: PlayerProfile): {
+  alreadyClaimedToday: boolean;
+  currentStreak: number;
+  bonusStarsTotal: number;
+  currentCycleDay: number;
+  nextReward: CheckInReward;
+  tomorrowReward: CheckInReward;
+  days: CheckInDayItem[];
+} {
+  const today = todayKey();
+  const yesterday = yesterdayKey();
+  const alreadyClaimedToday = profile.lastCheckInDate === today;
+
+  const isActiveToday = profile.lastActiveDate === today || alreadyClaimedToday;
+  const isActiveYesterday =
+    profile.lastActiveDate === yesterday || profile.lastCheckInDate === yesterday;
+  const streakAlive = isActiveToday || isActiveYesterday;
+  const currentStreak = streakAlive ? profile.streakDays : 0;
+
+  let currentCycleDay = 1;
+  if (alreadyClaimedToday) {
+    const saved = profile.checkInCycleDay || ((Math.max(1, currentStreak) - 1) % 7) + 1;
+    currentCycleDay = Math.min(7, Math.max(1, saved));
+  } else if (profile.lastCheckInDate === yesterday && (profile.checkInCycleDay ?? 0) > 0) {
+    currentCycleDay = ((profile.checkInCycleDay as number) % 7) + 1;
+  } else if (isActiveToday && currentStreak > 0) {
+    // Player already practiced today without claiming check-in yet — align cycle day with streak
+    currentCycleDay = ((currentStreak - 1) % 7) + 1;
+  } else if (isActiveYesterday && currentStreak > 0) {
+    currentCycleDay = (currentStreak % 7) + 1;
+  } else {
+    currentCycleDay = 1;
+  }
+
+  const nextReward = DAILY_CHECKIN_REWARDS[currentCycleDay - 1];
+  const tomorrowReward = DAILY_CHECKIN_REWARDS[currentCycleDay % 7];
+
+  const days: CheckInDayItem[] = DAILY_CHECKIN_REWARDS.map((reward) => {
+    let status: CheckInDayItem['status'] = 'upcoming';
+    if (alreadyClaimedToday) {
+      status = reward.day <= currentCycleDay ? 'claimed' : 'upcoming';
+    } else if (reward.day < currentCycleDay) {
+      status = 'claimed';
+    } else if (reward.day === currentCycleDay) {
+      status = 'today';
+    }
+    return {
+      ...reward,
+      status,
+    };
+  });
+
+  return {
+    alreadyClaimedToday,
+    currentStreak,
+    bonusStarsTotal: profile.bonusStars ?? 0,
+    currentCycleDay,
+    nextReward,
+    tomorrowReward,
+    days,
+  };
+}
+
+export function claimDailyCheckIn(state: AppState): CheckInClaimResult {
+  const active = getActiveProfile(state);
+  const status = getCheckInStatus(active);
+
+  if (status.alreadyClaimedToday) {
+    return {
+      state,
+      claimed: false,
+      bonusStarsAwarded: 0,
+      newStreakDays: active.streakDays,
+      dayInCycle: status.currentCycleDay,
+      isMilestone: status.nextReward.isMilestone,
+      label: status.nextReward.label,
+    };
+  }
+
+  const today = todayKey();
+  const yesterday = yesterdayKey();
+
+  let newStreakDays = 1;
+  if (active.lastActiveDate === today) {
+    // Already practiced today; keep streak intact and reward the check-in bonus
+    newStreakDays = Math.max(1, active.streakDays);
+  } else if (active.lastCheckInDate === yesterday || active.lastActiveDate === yesterday) {
+    newStreakDays = active.streakDays + 1;
+  }
+
+  const reward = status.nextReward;
+  const existingHistory = Array.isArray(active.checkInHistory) ? active.checkInHistory : [];
+  const nextHistory = [today, ...existingHistory.filter((d) => d !== today)].slice(0, 14);
+
+  const nextState: AppState = {
+    ...state,
+    profiles: state.profiles.map((p) =>
+      p.id === active.id
+        ? {
+            ...p,
+            streakDays: newStreakDays,
+            lastActiveDate: today,
+            lastCheckInDate: today,
+            checkInCycleDay: reward.day,
+            bonusStars: (p.bonusStars ?? 0) + reward.bonusStars,
+            checkInHistory: nextHistory,
+          }
+        : p
+    ),
+  };
+
+  return {
+    state: nextState,
+    claimed: true,
+    bonusStarsAwarded: reward.bonusStars,
+    newStreakDays,
+    dayInCycle: reward.day,
+    isMilestone: reward.isMilestone,
+    label: reward.label,
+  };
 }
 
 export function recordSurahSession(
@@ -258,8 +368,22 @@ export function addPlayerProfile(state: AppState, name: string): AppState {
   const id = `profile-${Date.now()}`;
   const created = createProfile(id, name);
   return {
+    ...state,
     activeProfileId: id,
     profiles: [...state.profiles, created],
+  };
+}
+
+export function renamePlayerProfile(
+  state: AppState,
+  profileId: string,
+  newName: string
+): AppState {
+  const trimmed = newName.trim().slice(0, 24);
+  if (!trimmed) return state;
+  return {
+    ...state,
+    profiles: state.profiles.map((p) => (p.id === profileId ? { ...p, name: trimmed } : p)),
   };
 }
 
@@ -267,6 +391,7 @@ export function deletePlayerProfile(state: AppState, profileId: string): AppStat
   if (state.profiles.length <= 1) return state;
   const remaining = state.profiles.filter((p) => p.id !== profileId);
   return {
+    ...state,
     activeProfileId: state.activeProfileId === profileId ? remaining[0].id : state.activeProfileId,
     profiles: remaining,
   };
@@ -321,7 +446,9 @@ export function resetToDemoMode(state: AppState): AppState {
 
 export function computeProfileStats(profile: PlayerProfile) {
   const entries = Object.values(profile.surahProgress);
-  const totalStars = entries.reduce((sum, item) => sum + item.susunStars + item.artiStars, 0);
+  const surahStars = entries.reduce((sum, item) => sum + item.susunStars + item.artiStars, 0);
+  const bonusStars = profile.bonusStars ?? 0;
+  const totalStars = surahStars + bonusStars;
   const surahsCompleted = entries.filter((item) => item.susunStars > 0 || item.artiStars > 0).length;
   const level2Mastered = entries.filter((item) => item.bestLevel === 2).length;
   const perfectSurahs = entries.filter((item) => (item.perfectCount ?? 0) > 0).length;
@@ -331,6 +458,8 @@ export function computeProfileStats(profile: PlayerProfile) {
       : 0;
 
   return {
+    surahStars,
+    bonusStars,
     totalStars,
     surahsCompleted,
     level2Mastered,
@@ -346,7 +475,7 @@ export function computeAwards(profile: PlayerProfile): AwardCard[] {
     {
       id: 'first-surah',
       title: 'Langkah Pertama',
-      description: 'Menyelesaikan minimal satu surah pada mode Susun Ayat atau Tebak Arti.',
+      description: 'Menyelesaikan minimal satu surah pada mode Susun Ayat atau Rangkai Arti.',
       requirementText: '1 surah selesai',
       unlocked: stats.surahsCompleted >= 1,
       progressText: `${Math.min(stats.surahsCompleted, 1)} / 1`,
@@ -362,7 +491,7 @@ export function computeAwards(profile: PlayerProfile): AwardCard[] {
     {
       id: 'level-2-master',
       title: 'Hafidz Mandiri',
-      description: 'Menyelesaikan surah pada Level 2 tanpa bantuan bayangan.',
+      description: 'Menyelesaikan surah pada Level 2 (Mode Mandiri) tanpa petunjuk.',
       requirementText: '1 surah Level 2',
       unlocked: stats.level2Mastered >= 1,
       progressText: `${Math.min(stats.level2Mastered, 1)} / 1`,
@@ -386,10 +515,18 @@ export function computeAwards(profile: PlayerProfile): AwardCard[] {
     {
       id: 'mumtaz-perfect',
       title: 'Penghafal Teliti (Mumtaz)',
-      description: 'Menyelesaikan 1 surah penuh tanpa salah dan tanpa bantuan sama sekali.',
+      description: 'Menyelesaikan 1 surah penuh dengan 0 keliru dan 0 bantuan.',
       requirementText: '1 surah sempurna',
       unlocked: stats.perfectSurahs >= 1,
       progressText: `${Math.min(stats.perfectSurahs, 1)} / 1`,
+    },
+    {
+      id: 'streak-7',
+      title: 'Istiqomah 7 Hari',
+      description: 'Menjaga semangat murojaah dan absen harian selama 7 hari berturut-turut.',
+      requirementText: '7 hari streak',
+      unlocked: profile.streakDays >= 7,
+      progressText: `${Math.min(profile.streakDays, 7)} / 7`,
     },
   ];
 }

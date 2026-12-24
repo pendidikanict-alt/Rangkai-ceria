@@ -251,7 +251,7 @@ export default function LanjutanAyatBoard({
   const progressPct = Math.round(((qIndex + (solved ? 1 : 0)) / Math.max(1, pairs.length)) * 100);
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 overflow-hidden">
+    <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 overflow-y-auto pr-0.5 sm:gap-2.5">
       {/* Slim Progress Row */}
       <div className="shrink-0 space-y-1">
         <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted sm:text-xs">
@@ -271,29 +271,14 @@ export default function LanjutanAyatBoard({
         </div>
       </div>
 
-      {/* Surah name & separate Basmalah aligned on 1 clean row outside the prompt card */}
-      <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
-        <p className="font-display shrink-0 text-xs font-bold text-ink sm:text-sm">
-          {surahMeta.name} · Ayat {currentPair.prompt.numberInSurah}
-        </p>
-        {currentPair.prompt.numberInSurah === 1 && shouldShowSeparateBasmalah(surahMeta.number) && (
-          <p
-            dir="rtl"
-            className="font-arabic-compact shrink-0 whitespace-nowrap text-right text-[clamp(1.05rem,2.6vw,1.48rem)] leading-[1.75] text-play-primary"
-          >
-            {BASMALAH_TEXT}
-          </p>
-        )}
-      </div>
-
       {/* Prompt Card */}
       <div
-        className={`relative flex min-h-0 flex-[1.05] flex-col rounded-3xl border-2 bg-surface p-3 transition-colors sm:p-4 ${
+        className={`relative flex shrink-0 flex-col rounded-3xl border-2 bg-surface p-3.5 transition-colors sm:px-5 sm:py-4 ${
           solved
             ? 'animate-correct-glow border-emerald-brand/60'
             : wrongFlash
-            ? 'border-rose-err/60 shadow-[0_4px_0_#f0d4d1]'
-            : 'border-[#f3d1cd] shadow-[0_4px_0_#f0ddd9]'
+            ? 'border-rose-err/60 shadow-[0_5px_0_#f0d4d1]'
+            : 'border-[#f3d1cd] shadow-[0_5px_0_#f0ddd9]'
         }`}
       >
         <CelebrationBurst
@@ -302,19 +287,27 @@ export default function LanjutanAyatBoard({
           label={PRAISE_LABELS[qIndex % PRAISE_LABELS.length]}
         />
 
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-line pb-2">
-          <div className="flex items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-line pb-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-soft text-coral">
               <Link2 className="h-4 w-4" />
             </span>
-            <span className="font-display text-xs font-semibold text-ink-muted sm:text-sm">
-              Pilih lanjutan ayatnya
-            </span>
+            <p className="font-display shrink-0 text-xs font-bold text-ink sm:text-sm">
+              {surahMeta.name} · Ayat {currentPair.prompt.numberInSurah}
+            </p>
+            {currentPair.prompt.numberInSurah === 1 && shouldShowSeparateBasmalah(surahMeta.number) && (
+              <span
+                dir="rtl"
+                className="font-arabic-compact whitespace-nowrap text-[clamp(0.95rem,2vw,1.28rem)] leading-[1.6] text-play-primary"
+              >
+                {BASMALAH_TEXT}
+              </span>
+            )}
           </div>
           <AudioPlayButton globalAyahNumber={currentPair.prompt.globalNumber} variant="playroom" />
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col justify-center gap-2 overflow-y-auto py-2">
+        <div className="flex flex-col justify-center gap-2 py-2.5 sm:py-3">
           {/* Given Ayah */}
           <div className="rounded-2xl border-2 border-[#efe3dc] bg-canvas/70 px-4 py-2.5">
             <p
@@ -374,8 +367,8 @@ export default function LanjutanAyatBoard({
       </div>
 
       {/* Choices Bank */}
-      <div className="flex min-h-0 flex-1 flex-col rounded-3xl border-2 border-line bg-surface p-3 shadow-[0_4px_0_#e4ebe5] sm:p-4">
-        <div className="flex shrink-0 items-center justify-between gap-2 pb-2">
+      <div className="flex shrink-0 flex-1 flex-col rounded-3xl border-2 border-line bg-surface p-3.5 shadow-[0_5px_0_#e4ebe5] sm:px-5 sm:py-4">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-2.5">
           <p className="font-display text-xs font-bold text-ink sm:text-sm">
             Pilihan Lanjutan Ayat
           </p>
@@ -383,14 +376,14 @@ export default function LanjutanAyatBoard({
             type="button"
             onClick={handleHint}
             disabled={solved || hintUsedThisQ}
-            className="toy-btn-white font-display inline-flex cursor-pointer items-center gap-1 rounded-xl border-2 border-[#f0d998] bg-brass-soft px-3 py-1 text-xs font-semibold text-brass-deep disabled:cursor-not-allowed disabled:opacity-40"
+            className="font-display inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-b-[3px] border-sunny-gold bg-sunny-tint px-3 text-xs font-bold text-on-sunny-tint transition-transform duration-150 hover:bg-[#ffe2c4] active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9"
           >
-            <Lightbulb className="h-3.5 w-3.5 text-brass" />
+            <Lightbulb className="h-3.5 w-3.5 text-brass-deep" />
             <span>50/50</span>
           </button>
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2 sm:auto-rows-fr sm:gap-2.5">
+        <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2 sm:auto-rows-fr sm:gap-2.5">
           {choices.map((choice, idx) => {
             const isEliminated = eliminatedIds.includes(choice.id);
             const isWrong = wrongIds.includes(choice.id);
@@ -449,8 +442,8 @@ export default function LanjutanAyatBoard({
           })}
         </div>
 
-        {/* Fixed Docked Feedback & Action Bar */}
-        <div className="mt-2 flex h-10 shrink-0 items-center justify-between gap-3 border-t-2 border-line pt-2">
+        {/* Docked Feedback & Action Bar */}
+        <div className="mt-3 flex min-h-10 shrink-0 items-center justify-between gap-3 border-t-2 border-line pt-2.5">
           {feedback ? (
             <p
               className={`font-display flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold sm:text-sm ${

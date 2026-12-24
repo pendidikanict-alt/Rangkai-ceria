@@ -15,10 +15,11 @@ import {
   ListOrdered,
 } from 'lucide-react';
 import { ALL_SURAHS, getSurahMeta } from '../data/surahs';
-import type { AppRoute, GameLevel, PlayerProfile, SusunSubMode } from '../types';
+import type { AppRoute, CheckInClaimResult, GameLevel, PlayerProfile, SusunSubMode } from '../types';
 import { computeProfileStats } from '../utils/storage';
 import { isSubModeUnlocked, isSurahUnlocked } from '../utils/access';
 import StarRow from '../components/StarRow';
+import DailyCheckInCard from '../components/DailyCheckInCard';
 
 interface HomeViewProps {
   profile: PlayerProfile;
@@ -28,6 +29,7 @@ interface HomeViewProps {
   onStartSusun: (surahNumber: number, subMode: SusunSubMode, level: GameLevel) => void;
   onStartArti: (surahNumber: number, level: GameLevel) => void;
   onRequestUnlock: (reason?: string) => void;
+  onClaimCheckIn: () => CheckInClaimResult;
 }
 
 const HERO_IMAGE = '/src/assets/images/kids_hero_sharia_clean_1798091688794.jpg';
@@ -42,6 +44,7 @@ export default function HomeView({
   onStartSusun,
   onStartArti,
   onRequestUnlock,
+  onClaimCheckIn,
 }: HomeViewProps) {
   const stats = computeProfileStats(profile);
   const featuredSurahs = ALL_SURAHS.filter((s) => s.featured).slice(0, 6);
@@ -59,27 +62,27 @@ export default function HomeView({
   const reviewSurah = reviewCandidate ? getSurahMeta(reviewCandidate.surahNumber) : null;
 
   return (
-    <div className="animate-page-enter space-y-14 pb-16 pt-7 sm:pt-10">
+    <div className="animate-page-enter space-y-12 pb-16 pt-5 sm:space-y-14 sm:pt-10">
       {/* Cheerful 2-Column Hero Split */}
-      <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+      <section className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
         <div className="flex flex-col justify-center lg:col-span-6">
-          <p className="font-display text-base font-semibold text-emerald-brand">
+          <p className="font-display text-sm font-semibold text-emerald-brand sm:text-base">
             Assalamu&apos;alaikum, {profile.name}!
           </p>
-          <h1 className="font-title kid-sticker-text mt-2 text-[clamp(2.35rem,4.4vw,3.8rem)] leading-[1.15] text-ink [text-wrap:balance]">
+          <h1 className="font-title kid-sticker-text mt-2 text-[clamp(2.05rem,5.2vw,3.8rem)] leading-[1.14] text-ink [text-wrap:balance]">
             Main <span className="text-emerald-brand">susun ayat</span>, hafalan jadi{' '}
             <span className="text-brass">makin kuat!</span>
           </h1>
-          <p className="mt-4 max-w-[50ch] text-base leading-relaxed text-ink-muted">
-            Biar tidak bosan dan tidak tertukar, yuk susun potongan ayat Arab dan tebak artinya
+          <p className="mt-3.5 text-[15px] leading-relaxed text-ink-muted sm:mt-4 sm:text-base">
+            Biar tidak bosan dan tidak tertukar, yuk susun potongan ayat Arab dan rangkai artinya
             seperti bermain puzzle. Kumpulkan bintang di setiap surah!
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3.5">
+          <div className="mt-6 flex w-full flex-col gap-3 min-[360px]:flex-row min-[360px]:items-center sm:mt-7 sm:w-auto sm:gap-3.5">
             <button
               type="button"
               onClick={() => onStartSusun(lastSurah, 'kata', 2)}
-              className="toy-btn-primary font-display inline-flex cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-2xl bg-emerald-brand px-7 py-3.5 text-base font-semibold text-white hover:bg-emerald-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-brand"
+              className="toy-btn-primary font-display inline-flex w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-emerald-brand px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-brand sm:w-auto sm:gap-2.5 sm:px-7 sm:py-3.5 sm:text-base"
             >
               <Play className="h-4 w-4 fill-current" />
               <span>Mulai Bermain</span>
@@ -87,9 +90,9 @@ export default function HomeView({
             <button
               type="button"
               onClick={() => onStartArti(lastSurah, 2)}
-              className="toy-btn-white font-display inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-2xl border-2 border-line-strong bg-surface px-6 py-3.5 text-base font-semibold text-ink hover:bg-emerald-tint/60"
+              className="toy-btn-white font-display inline-flex w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-2xl border-2 border-line-strong bg-surface px-5 py-3 text-sm font-semibold text-ink hover:bg-emerald-tint/60 sm:w-auto sm:px-6 sm:py-3.5 sm:text-base"
             >
-              <span>Tebak Arti</span>
+              <span>Rangkai Arti</span>
             </button>
           </div>
         </div>
@@ -118,6 +121,11 @@ export default function HomeView({
           </div>
           <p className="font-display tabular-nums mt-2 text-3xl font-bold text-ink">
             {stats.totalStars}
+            {stats.bonusStars > 0 && (
+              <span className="ml-1.5 text-xs font-bold text-brass-deep">
+                (+{stats.bonusStars} bonus)
+              </span>
+            )}
           </p>
         </div>
 
@@ -154,7 +162,10 @@ export default function HomeView({
         </div>
       </section>
 
-      {/* Misi Harian & Rekomendasi Murojaah */}
+      {/* Absen Harian & Bonus Streak */}
+      <DailyCheckInCard profile={profile} onClaimCheckIn={onClaimCheckIn} />
+
+      {/* Tantangan Hari Ini & Rekomendasi Murojaah */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="flex flex-col justify-between gap-4 rounded-3xl border-2 border-[#f2d78a] bg-gradient-to-br from-[#fff8e1] to-[#fffdf5] p-5 shadow-[0_5px_0_#eddba0] sm:flex-row sm:items-center">
           <div className="flex items-start gap-3.5">
@@ -162,7 +173,7 @@ export default function HomeView({
               <Sparkles className="h-6 w-6" />
             </span>
             <div>
-              <p className="font-display text-xs text-brass-deep">Misi Harian Hari Ini</p>
+              <p className="font-display text-xs text-brass-deep">Tantangan Hari Ini</p>
               <h3 className="font-title text-xl text-ink">
                 QS. {dailySurah.name}{' '}
                 <span className="font-arabic-compact text-lg text-emerald-brand" dir="rtl">
@@ -179,7 +190,7 @@ export default function HomeView({
             onClick={() => {
               if (!isPremium) {
                 onRequestUnlock(
-                  'Misi Harian mode Ayat Hilang tersedia di Paket Lengkap. Yuk coba Susun Kata gratis!'
+                  'Tantangan Hari Ini mode Lengkapi Kata tersedia di Paket Lengkap. Yuk coba Susun Kata gratis!'
                 );
                 return;
               }
@@ -203,7 +214,7 @@ export default function HomeView({
                 {reviewSurah ? 'Yuk Ulangi (Murojaah)' : 'Semua Mantap!'}
               </p>
               <h3 className="font-title text-xl text-ink">
-                {reviewSurah ? `QS. ${reviewSurah.name}` : 'Main Cocokkan Pasangan'}
+                {reviewSurah ? `QS. ${reviewSurah.name}` : 'Main Balik Kartu Ayat'}
               </h3>
               <p className="mt-0.5 text-xs text-ink-muted">
                 {reviewSurah
@@ -217,7 +228,7 @@ export default function HomeView({
             onClick={() => {
               if (!isPremium) {
                 onRequestUnlock(
-                  'Mode Sambung Ayat & Pasangan Kartu tersedia di Paket Lengkap.'
+                  'Mode Sambung Ayat & Balik Kartu Ayat tersedia di Paket Lengkap.'
                 );
                 return;
               }
@@ -241,7 +252,7 @@ export default function HomeView({
               Pilih Permainan Seru
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              Kotak kosong tanpa teks agar hafalan teruji, atau pilih bantuan bayangan saat mulai belajar!
+              Mode Mandiri untuk menguji hafalan, atau pilih Mode Petunjuk saat mulai belajar!
             </p>
           </div>
           <button
@@ -288,7 +299,7 @@ export default function HomeView({
             </div>
           </button>
 
-          {/* Mode 2: Tebak Arti */}
+          {/* Mode 2: Rangkai Arti */}
           <button
             type="button"
             onClick={() => onStartArti(lastSurah, 2)}
@@ -308,20 +319,20 @@ export default function HomeView({
                   Mode 2 · Pahami Makna
                 </p>
                 <h3 className="font-display mt-1 text-xl font-bold text-ink">
-                  Tebak Arti Ayat
+                  Rangkai Arti Ayat
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                   Susun potongan arti bahasa Indonesia di bawah ayat biar paham ceritanya!
                 </p>
               </div>
               <span className="font-display mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-brass-deep bg-brass px-4 py-2.5 text-[15px] font-semibold text-white shadow-[0_4px_0_var(--color-brass-deep)] transition-all group-hover:bg-[#d8890e]">
-                Main Tebak Arti
+                Main Rangkai Arti
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </span>
             </div>
           </button>
 
-          {/* Mode 3: Tebak Lanjutan Ayat (Sambung Ayat) */}
+          {/* Mode 3: Sambung Ayat Berikutnya */}
           <button
             type="button"
             onClick={() =>
@@ -366,7 +377,7 @@ export default function HomeView({
                   Mode 3 · Baru &amp; Seru!
                 </p>
                 <h3 className="font-display mt-1 text-xl font-bold text-ink">
-                  Tebak Lanjutan Ayat
+                  Sambung Ayat Berikutnya
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                   Baca atau putar 1 ayat, lalu pilih sambungan ayat berikutnya dari 4 kotak pilihan!
@@ -382,13 +393,13 @@ export default function HomeView({
             </div>
           </button>
 
-          {/* Mode 4: Ayat Hilang (Isi Kata Kosong) */}
+          {/* Mode 4: Lengkapi Kata Ayat */}
           <button
             type="button"
             onClick={() =>
               isSubModeUnlocked('hilang', isPremium)
                 ? onStartSusun(lastSurah, 'hilang', 2)
-                : onRequestUnlock('Permainan Ayat Hilang tersedia di Paket Lengkap.')
+                : onRequestUnlock('Permainan Lengkapi Kata tersedia di Paket Lengkap.')
             }
             className="toy-card group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border-2 border-[#dcd4f5] bg-surface text-left hover:border-[#6d59c9]"
           >
@@ -413,7 +424,7 @@ export default function HomeView({
                 </div>
                 <div className="flex items-center gap-1.5 rounded-xl border-2 border-[#dcd4f5] bg-white px-3.5 py-1 shadow-[0_3px_0_#dcd4f5]">
                   <Puzzle className="h-3.5 w-3.5 text-[#6d59c9]" />
-                  <span className="font-display text-xs text-[#6d59c9]">Isi Kata Kosong</span>
+                  <span className="font-display text-xs text-[#6d59c9]">Cari Kata Pas</span>
                 </div>
               </div>
             </div>
@@ -421,7 +432,7 @@ export default function HomeView({
               <div>
                 <p className="font-display text-xs text-[#6d59c9]">Mode 4 · Seru &amp; Ringan</p>
                 <h3 className="font-display mt-1 text-xl font-bold text-ink">
-                  Ayat Hilang
+                  Lengkapi Kata Ayat
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                   Cari 1–2 kata yang bersembunyi di tengah ayat agar bacaannya kembali utuh!
@@ -431,19 +442,19 @@ export default function HomeView({
                 {!isSubModeUnlocked('hilang', isPremium) && (
                   <Lock className="h-4 w-4 text-[#ffe8a6]" />
                 )}
-                Tebak Kata Hilang
+                Main Lengkapi Kata
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </span>
             </div>
           </button>
 
-          {/* Mode 5: Cocokkan Pasangan Ayat - Artinya */}
+          {/* Mode 5: Balik Kartu Ayat */}
           <button
             type="button"
             onClick={() =>
               isSubModeUnlocked('pasangan', isPremium)
                 ? onStartSusun(lastSurah, 'pasangan', 2)
-                : onRequestUnlock('Permainan Pasangan Ayat & Arti tersedia di Paket Lengkap.')
+                : onRequestUnlock('Permainan Balik Kartu Ayat tersedia di Paket Lengkap.')
             }
             className="toy-card group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border-2 border-[#bfe6df] bg-surface text-left hover:border-[#0f8f7f]"
           >
@@ -475,7 +486,7 @@ export default function HomeView({
               <div>
                 <p className="font-display text-xs text-[#0f8f7f]">Mode 5 · Latih Ingatan</p>
                 <h3 className="font-display mt-1 text-xl font-bold text-ink">
-                  Pasangan Ayat &amp; Arti
+                  Balik Kartu Ayat
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                   Balik kartu mainan dan cocokkan ayat Arab dengan artinya sampai semua terbuka!
@@ -549,7 +560,7 @@ export default function HomeView({
             </div>
           </button>
 
-          {/* Mode 7: Tebak Surah & Ayat Serupa (Full-width featured banner card) */}
+          {/* Mode 7: Tantangan Ayat Serupa (Full-width featured banner card) */}
           <button
             type="button"
             onClick={() =>
@@ -593,7 +604,7 @@ export default function HomeView({
                   Tantangan · Anti-Tukar Ayat
                 </p>
                 <h3 className="font-display mt-1 text-xl font-bold text-ink sm:text-2xl">
-                  Tebak Surah &amp; Ayat Serupa
+                  Tantangan Ayat Serupa
                 </h3>
                 <p className="mt-1 max-w-[52ch] text-sm leading-relaxed text-ink-muted">
                   Latih ketelitian membedakan ayat-ayat yang mirip agar hafalan tidak tertukar saat mengaji atau shalat.

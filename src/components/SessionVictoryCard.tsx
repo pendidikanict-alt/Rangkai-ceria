@@ -58,7 +58,7 @@ export default function SessionVictoryCard({
         {isPerfect && (
           <div className="mt-4 inline-flex items-center gap-1.5 rounded-xl border-2 border-[#f0d17f] bg-brass-soft px-3.5 py-1 text-xs font-bold text-brass-deep font-display">
             <Sparkles className="h-3.5 w-3.5 text-brass" />
-            <span>0 Salah · 0 Bantuan · Lencana Emas Terbuka!</span>
+            <span>0 Keliru · 0 Bantuan · Bintang Mumtaz Terbuka!</span>
           </div>
         )}
 
@@ -68,7 +68,7 @@ export default function SessionVictoryCard({
           }`}
         >
           {isPerfect
-            ? 'MasyaAllah, Mumtaz! Tanpa Salah Sama Sekali!'
+            ? 'MasyaAllah, Mumtaz! Rapi, Teliti & Tepat!'
             : 'MasyaAllah, Hebat Sekali!'}
         </p>
         <h2 className="font-display mt-1 text-2xl font-bold text-ink sm:text-3xl">
@@ -143,7 +143,7 @@ export default function SessionVictoryCard({
           onClick={onOpenAwards}
           className="font-display mt-5 cursor-pointer text-xs font-semibold text-emerald-brand hover:underline"
         >
-          Lihat Sertifikat &amp; Kartu Hadiahku
+          Lihat Sertifikat &amp; Lencana Bintangku
         </button>
       </div>
     </div>

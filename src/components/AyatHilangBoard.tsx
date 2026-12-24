@@ -228,7 +228,7 @@ export default function AyatHilangBoard({
   const isLong = words.length > 9;
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 overflow-hidden">
+    <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 overflow-y-auto pr-0.5 sm:gap-2.5">
       <div className="shrink-0 space-y-1">
         <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted sm:text-xs">
           <span className="font-display tabular-nums font-semibold">
@@ -246,29 +246,14 @@ export default function AyatHilangBoard({
         </div>
       </div>
 
-      {/* Surah name & separate Basmalah aligned on 1 clean row outside the quiz card */}
-      <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
-        <p className="font-display shrink-0 text-xs font-bold text-ink sm:text-sm">
-          {surahMeta.name} · Ayat {currentAyah.numberInSurah}
-        </p>
-        {currentAyah.numberInSurah === 1 && shouldShowSeparateBasmalah(surahMeta.number) && (
-          <p
-            dir="rtl"
-            className="font-arabic-compact shrink-0 whitespace-nowrap text-right text-[clamp(1.05rem,2.6vw,1.48rem)] leading-[1.75] text-play-primary"
-          >
-            {BASMALAH_TEXT}
-          </p>
-        )}
-      </div>
-
       {/* Mushaf Card with Missing Word(s) */}
       <div
-        className={`relative flex min-h-0 flex-[1.12] flex-col rounded-3xl border-2 bg-surface p-3.5 transition-colors sm:p-5 ${
+        className={`relative flex shrink-0 flex-col rounded-3xl border-2 bg-surface p-3.5 transition-colors sm:px-5 sm:py-4 ${
           solved
             ? 'animate-correct-glow border-emerald-brand/60'
             : wrongFlash
-            ? 'border-rose-err/60 shadow-[0_4px_0_#f0d4d1]'
-            : 'border-[#dcd4f5] shadow-[0_4px_0_#e6e0f7]'
+            ? 'border-rose-err/60 shadow-[0_5px_0_#f0d4d1]'
+            : 'border-[#dcd4f5] shadow-[0_5px_0_#e6e0f7]'
         }`}
       >
         {sparkKey > 0 && !solved && (
@@ -281,14 +266,22 @@ export default function AyatHilangBoard({
         )}
         <CelebrationBurst active={solved} variant="ayah" label="MasyaAllah! Lengkap!" />
 
-        <div className="flex shrink-0 items-center justify-center gap-2 border-b-2 border-line pb-2.5 sm:justify-between">
-          <div className="hidden items-center gap-2 sm:flex">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-line pb-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#f1edfc] text-[#6d59c9]">
               <Puzzle className="h-4 w-4" />
             </span>
-            <span className="font-display text-xs font-semibold text-ink-muted sm:text-sm">
-              Lengkapi kata yang hilang
-            </span>
+            <p className="font-display shrink-0 text-xs font-bold text-ink sm:text-sm">
+              {surahMeta.name} · Ayat {currentAyah.numberInSurah}
+            </p>
+            {currentAyah.numberInSurah === 1 && shouldShowSeparateBasmalah(surahMeta.number) && (
+              <span
+                dir="rtl"
+                className="font-arabic-compact whitespace-nowrap text-[clamp(0.95rem,2vw,1.28rem)] leading-[1.6] text-play-primary"
+              >
+                {BASMALAH_TEXT}
+              </span>
+            )}
           </div>
           <AudioPlayButton
             globalAyahNumber={currentAyah.globalNumber}
@@ -300,7 +293,7 @@ export default function AyatHilangBoard({
           />
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col justify-center overflow-y-auto py-2">
+        <div className="flex min-h-[84px] flex-col justify-center py-3 sm:min-h-[104px] sm:py-4">
           <div
             dir="rtl"
             className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5"
@@ -366,25 +359,25 @@ export default function AyatHilangBoard({
       </div>
 
       {/* Word Choice Bank */}
-      <div className="flex min-h-0 flex-1 flex-col rounded-3xl border-2 border-line bg-surface p-3.5 shadow-[0_4px_0_#e4ebe5] sm:p-5">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-2">
+      <div className="flex shrink-0 flex-1 flex-col rounded-3xl border-2 border-line bg-surface p-3.5 shadow-[0_5px_0_#e4ebe5] sm:px-5 sm:py-4">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-2.5">
           <p className="font-display text-xs font-bold text-ink sm:text-sm">
             {solved ? 'Ayat Lengkap Terbaca!' : 'Pilih kata yang hilang'}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleHint}
               disabled={solved}
-              className="toy-btn-white font-display inline-flex cursor-pointer items-center gap-1 rounded-xl border-2 border-[#f0d998] bg-brass-soft px-3 py-1 text-xs font-semibold text-brass-deep disabled:opacity-40"
+              className="font-display inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-b-[3px] border-sunny-gold bg-sunny-tint px-3 text-xs font-bold text-on-sunny-tint transition-transform duration-150 hover:bg-[#ffe2c4] active:translate-y-0.5 disabled:opacity-40 sm:h-9"
             >
-              <Lightbulb className="h-3.5 w-3.5 text-brass" />
+              <Lightbulb className="h-3.5 w-3.5 text-brass-deep" />
               <span>Bantuan</span>
             </button>
             <button
               type="button"
               onClick={() => initQuestion(currentAyah)}
-              className="toy-btn-white font-display inline-flex cursor-pointer items-center gap-1 rounded-xl border-2 border-line-strong bg-surface px-3 py-1 text-xs font-semibold text-ink-muted hover:text-ink"
+              className="font-display inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-b-[3px] border-play-outline bg-play-surface-low px-3 text-xs font-bold text-ink transition-transform duration-150 hover:bg-[#ede8dc] active:translate-y-0.5 sm:h-9"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Acak</span>
@@ -392,7 +385,7 @@ export default function AyatHilangBoard({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto py-1">
+        <div className="flex flex-1 items-center justify-center py-1">
           {!solved ? (
             <div dir="rtl" className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
               {options.map((opt) => (
@@ -420,8 +413,8 @@ export default function AyatHilangBoard({
           )}
         </div>
 
-        {/* Fixed Docked Feedback & Action Bar */}
-        <div className="mt-2 flex h-10 shrink-0 items-center justify-between gap-3 border-t-2 border-line pt-2">
+        {/* Docked Feedback & Action Bar */}
+        <div className="mt-3 flex min-h-10 shrink-0 items-center justify-between gap-3 border-t-2 border-line pt-2.5">
           {solved ? (
             <div className="font-display flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold text-emerald-brand sm:text-sm">
               <CheckCircle2 className="h-4 w-4 shrink-0" />

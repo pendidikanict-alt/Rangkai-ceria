@@ -10,6 +10,8 @@ import {
   Lock,
   RotateCcw,
   Download,
+  Flame,
+  Pencil,
 } from 'lucide-react';
 import { getSurahMeta } from '../data/surahs';
 import type { ArabicFontId, GameLevel, PlayerProfile, SusunSubMode } from '../types';
@@ -24,6 +26,7 @@ interface ProgressViewProps {
   activatedCode?: string;
   onSelectProfile: (id: string) => void;
   onAddProfile: (name: string) => void;
+  onRenameProfile: (id: string, name: string) => void;
   onDeleteProfile: (id: string) => void;
   onPlaySurah: (surahNumber: number, mode: 'susun' | 'arti', subMode?: SusunSubMode, level?: GameLevel) => void;
   onSelectArabicFont: (fontId: ArabicFontId) => void;
@@ -70,6 +73,7 @@ export default function ProgressView({
   activatedCode,
   onSelectProfile,
   onAddProfile,
+  onRenameProfile,
   onDeleteProfile,
   onPlaySurah,
   onSelectArabicFont,
@@ -77,6 +81,9 @@ export default function ProgressView({
   onResetToDemo,
 }: ProgressViewProps) {
   const [newName, setNewName] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const stats = computeProfileStats(activeProfile);
   const awards = computeAwards(activeProfile);
   const historyRows = Object.values(activeProfile.surahProgress).sort(
@@ -100,7 +107,7 @@ export default function ProgressView({
       <div className="no-print flex flex-col gap-3 border-b-2 border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-display text-xs font-semibold text-emerald-brand">
-            Lembar Pantau &amp; Apresiasi
+            Rapor Hafalan &amp; Apresiasi
           </p>
           <h1 className="font-display mt-1 text-3xl font-bold text-ink">
             Progres · {activeProfile.name}
@@ -155,7 +162,7 @@ export default function ProgressView({
                 ? `Seluruh 114 surah, 7 mode permainan & alat belajar terbuka${
                     activatedCode ? ` (Kode: ${activatedCode})` : ''
                   }.`
-                : '6 surah pendek, Susun Kata, Tebak Arti & Font Amiri gratis. Buka semua fitur dengan kode aktivasi.'}
+                : '6 surah pendek, Susun Kata, Rangkai Arti & Font Amiri gratis. Buka semua fitur dengan kode aktivasi.'}
             </p>
           </div>
         </div>
@@ -192,6 +199,11 @@ export default function ProgressView({
           <p className="font-display tabular-nums mt-1.5 text-3xl font-bold text-ink">
             {stats.totalStars}
           </p>
+          {stats.bonusStars > 0 && (
+            <p className="font-display mt-0.5 text-[11px] font-bold text-brass-deep">
+              Termasuk +{stats.bonusStars} bonus absen
+            </p>
+          )}
         </div>
         <div className="rounded-2xl border-2 border-[#cbe8dc] bg-emerald-tint p-5">
           <p className="font-display text-xs font-semibold text-emerald-brand">Surah Selesai</p>
@@ -280,14 +292,14 @@ export default function ProgressView({
         </div>
       </section>
 
-      {/* Kartu Hadiah / Pencapaian */}
+      {/* Lencana Bintang / Pencapaian */}
       <section className="no-print space-y-5">
         <div>
           <h2 className="font-display text-xl font-bold text-ink">
-            Kartu Hadiah &amp; Pencapaian
+            Lencana Bintang &amp; Pencapaian
           </h2>
           <p className="text-sm text-ink-muted">
-            Buka setiap kartu dengan menjaga rutinitas murojaah dan mencoba kotak kosong mandiri.
+            Kumpulkan setiap lencana dengan menjaga rutinitas murojaah dan mencoba Mode Mandiri.
           </p>
         </div>
 
@@ -311,6 +323,8 @@ export default function ProgressView({
                 >
                   {award.id === 'mumtaz-perfect' ? (
                     <Crown className="h-5 w-5" />
+                  ) : award.id === 'streak-7' ? (
+                    <Flame className="h-5 w-5" />
                   ) : (
                     <Award className="h-5 w-5" />
                   )}
@@ -329,7 +343,7 @@ export default function ProgressView({
       {/* Riwayat Surah Table */}
       <section className="no-print space-y-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-ink">Lembar Pantau Surah</h2>
+          <h2 className="font-display text-xl font-bold text-ink">Rapor Hafalan Surah</h2>
           <p className="text-sm text-ink-muted">
             Catatan bintang terbaik dan akurasi dari surah yang sudah dimainkan.
           </p>
@@ -356,7 +370,7 @@ export default function ProgressView({
                 <tr>
                   <th className="px-5 py-4">Surah</th>
                   <th className="px-5 py-4">Susun Ayat</th>
-                  <th className="px-5 py-4">Tebak Arti</th>
+                  <th className="px-5 py-4">Rangkai Arti</th>
                   <th className="px-5 py-4">Level</th>
                   <th className="px-5 py-4">Akurasi</th>
                   <th className="px-5 py-4 text-right">Aksi</th>
@@ -372,7 +386,7 @@ export default function ProgressView({
                           <p className="font-display font-bold text-ink">{meta.name}</p>
                           {(row.perfectCount ?? 0) > 0 && (
                             <span
-                              title="Surah sempurna tanpa salah & bantuan"
+                              title="Surah Mumtaz · 0 keliru & 0 bantuan"
                               className="font-display inline-flex items-center gap-1 rounded-lg border border-[#f0d17f] bg-brass-soft px-2 py-0.5 text-[10px] font-bold text-brass-deep"
                             >
                               <Crown className="h-3 w-3 text-brass" />
@@ -391,7 +405,7 @@ export default function ProgressView({
                         <StarRow count={row.artiStars} size="md" />
                       </td>
                       <td className="font-display px-5 py-3.5 text-xs font-semibold text-sky-brand">
-                        {row.bestLevel === 2 ? 'Kosong' : 'Bayangan'}
+                        {row.bestLevel === 2 ? 'Mandiri' : 'Petunjuk'}
                       </td>
                       <td className="font-display tabular-nums px-5 py-3.5 font-bold text-ink">
                         {row.bestAccuracy}%
@@ -435,6 +449,86 @@ export default function ProgressView({
               'bg-brass text-white',
               'bg-coral text-white',
             ][idx % 4];
+            const isEditing = editingId === p.id;
+            const isConfirmingDelete = confirmDeleteId === p.id;
+
+            if (isEditing) {
+              return (
+                <form
+                  key={p.id}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const trimmed = editingName.trim();
+                    if (!trimmed) return;
+                    onRenameProfile(p.id, trimmed);
+                    setEditingId(null);
+                    setEditingName('');
+                  }}
+                  className="space-y-2.5 rounded-2xl border-2 border-emerald-brand bg-emerald-tint/50 p-4 shadow-[0_4px_0_#b2e0cd]"
+                >
+                  <input
+                    type="text"
+                    value={editingName}
+                    onChange={(e) => setEditingName(e.target.value)}
+                    placeholder="Nama profil baru..."
+                    maxLength={24}
+                    autoFocus
+                    className="w-full rounded-xl border-2 border-line-strong bg-surface px-3 py-2 text-sm font-medium text-ink placeholder:text-ink-subtle focus:border-emerald-brand focus:outline-none"
+                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="submit"
+                      className="toy-btn-primary font-display flex-1 cursor-pointer rounded-xl bg-emerald-brand px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-brand-hover"
+                    >
+                      Simpan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(null);
+                        setEditingName('');
+                      }}
+                      className="font-display cursor-pointer rounded-xl border-2 border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </form>
+              );
+            }
+
+            if (isConfirmingDelete) {
+              return (
+                <div
+                  key={p.id}
+                  className="flex flex-col justify-between gap-3 rounded-2xl border-2 border-rose-err/55 bg-rose-soft/75 p-4"
+                >
+                  <p className="font-display text-sm font-bold text-rose-err">
+                    Hapus profil {p.name}?
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onDeleteProfile(p.id);
+                        setConfirmDeleteId(null);
+                      }}
+                      className="font-display flex-1 cursor-pointer rounded-xl bg-rose-err px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
+                    >
+                      Ya, Hapus
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="font-display cursor-pointer rounded-xl border-2 border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+
             return (
               <div
                 key={p.id}
@@ -467,16 +561,35 @@ export default function ProgressView({
                     </p>
                   </div>
                 </button>
-                {profiles.length > 1 && (
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
-                    onClick={() => onDeleteProfile(p.id)}
-                    aria-label={`Hapus profil ${p.name}`}
-                    className="cursor-pointer rounded-xl p-2 text-ink-subtle transition-colors hover:bg-rose-soft hover:text-rose-err"
+                    onClick={() => {
+                      setConfirmDeleteId(null);
+                      setEditingId(p.id);
+                      setEditingName(p.name);
+                    }}
+                    aria-label={`Ubah nama ${p.name}`}
+                    title="Ubah nama"
+                    className="cursor-pointer rounded-xl p-2 text-ink-subtle transition-colors hover:bg-emerald-tint hover:text-emerald-brand"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Pencil className="h-4 w-4" />
                   </button>
-                )}
+                  {profiles.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(null);
+                        setConfirmDeleteId(p.id);
+                      }}
+                      aria-label={`Hapus profil ${p.name}`}
+                      title="Hapus profil"
+                      className="cursor-pointer rounded-xl p-2 text-ink-subtle transition-colors hover:bg-rose-soft hover:text-rose-err"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}

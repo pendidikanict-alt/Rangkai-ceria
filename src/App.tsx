@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import type { AppRoute, AppState, ArabicFontId, GameLevel, SusunSubMode } from './types';
+import type { AppRoute, AppState, ArabicFontId, CheckInClaimResult, GameLevel, SusunSubMode } from './types';
 import {
   addPlayerProfile,
+  claimDailyCheckIn,
   deletePlayerProfile,
   getActiveProfile,
   getArabicFontFamily,
   loadAppState,
   recordMutasyabihatAnswer,
   recordSurahSession,
+  renamePlayerProfile,
   resetToDemoMode,
   saveAppState,
   setProfileArabicFont,
@@ -114,12 +116,20 @@ export default function App() {
     navigate('tebak-arti');
   }
 
+  function handleClaimCheckIn(): CheckInClaimResult {
+    const result = claimDailyCheckIn(appState);
+    if (result.claimed) {
+      setAppState(result.state);
+    }
+    return result;
+  }
+
   const isGameRoute = route === 'susun-ayat' || route === 'tebak-arti';
 
   return (
     <div
       className={`flex flex-col bg-canvas text-ink ${
-        isGameRoute ? 'fixed inset-0 h-[100dvh] w-full overflow-hidden' : 'min-h-screen'
+        isGameRoute ? 'fixed inset-0 h-[100dvh] w-full overflow-hidden' : 'min-h-screen overflow-x-clip'
       }`}
     >
       {!isGameRoute && (
@@ -137,6 +147,12 @@ export default function App() {
           }
           onAddProfile={(name) =>
             setAppState((prev) => addPlayerProfile(prev, name))
+          }
+          onRenameProfile={(id, name) =>
+            setAppState((prev) => renamePlayerProfile(prev, id, name))
+          }
+          onDeleteProfile={(id) =>
+            setAppState((prev) => deletePlayerProfile(prev, id))
           }
           onSelectArabicFont={(fontId) =>
             setAppState((prev) => setProfileArabicFont(prev, fontId))
@@ -162,6 +178,7 @@ export default function App() {
             onStartSusun={startSusun}
             onStartArti={startArti}
             onRequestUnlock={openUnlock}
+            onClaimCheckIn={handleClaimCheckIn}
           />
         )}
 
@@ -221,6 +238,9 @@ export default function App() {
             }
             onAddProfile={(name) =>
               setAppState((prev) => addPlayerProfile(prev, name))
+            }
+            onRenameProfile={(id, name) =>
+              setAppState((prev) => renamePlayerProfile(prev, id, name))
             }
             onDeleteProfile={(id) =>
               setAppState((prev) => deletePlayerProfile(prev, id))

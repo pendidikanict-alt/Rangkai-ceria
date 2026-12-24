@@ -481,8 +481,8 @@ export default function SusunAyatView({
   const orderTargets = sessionAyahs.slice(0, Math.min(sessionAyahs.length, 6));
   const isLongKata = targetWords.length > 9;
   const wordSizeClass = isLongKata
-    ? 'text-[clamp(1.4rem,2.9vw,2.05rem)]'
-    : 'text-[clamp(1.65rem,3.6vw,2.45rem)]';
+    ? 'text-[clamp(1.22rem,2.4vw,1.8rem)]'
+    : 'text-[clamp(1.4rem,2.85vw,2.1rem)]';
 
   const activeModeMeta: Record<
     SusunSubMode,
@@ -504,12 +504,12 @@ export default function SusunAyatView({
       badge: 'border-[#f2c4bf] bg-rose-soft text-[#b84b42]',
     },
     hilang: {
-      label: 'Ayat Hilang',
+      label: 'Lengkapi Kata',
       Icon: HelpCircle,
       badge: 'border-[#cfc5f5] bg-[#f2eefe] text-[#503ca8]',
     },
     pasangan: {
-      label: 'Pasangan Kartu',
+      label: 'Balik Kartu Ayat',
       Icon: LayoutGrid,
       badge: 'border-[#a8dfd6] bg-[#e6f8f5] text-[#0b6e61]',
     },
@@ -630,9 +630,7 @@ export default function SusunAyatView({
                     level === 2 ? 'bg-play-primary text-white' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
-                  {subMode === 'lanjutan' || subMode === 'hilang' || subMode === 'pasangan'
-                    ? 'Mandiri'
-                    : 'Kosong'}
+                  Mandiri
                 </button>
                 <button
                   role="tab"
@@ -643,9 +641,7 @@ export default function SusunAyatView({
                     level === 1 ? 'bg-play-primary text-white' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
-                  {subMode === 'lanjutan' || subMode === 'hilang' || subMode === 'pasangan'
-                    ? 'Petunjuk'
-                    : 'Bayangan'}
+                  Petunjuk
                 </button>
               </div>
             )}
@@ -705,7 +701,7 @@ export default function SusunAyatView({
             title={`Selesai · QS. ${surahMeta.name}`}
             subtitle={
               level === 2
-                ? 'MasyaAllah, kamu menyelesaikannya secara mandiri tanpa bantuan bayangan.'
+                ? 'MasyaAllah, kamu menyelesaikannya secara mandiri tanpa petunjuk.'
                 : 'Bagus sekali! Hafalan letak ayat semakin kuat dan tertata.'
             }
             stars={finalStars}
@@ -796,7 +792,7 @@ export default function SusunAyatView({
               {/* Continuous Right-to-Left Mushaf Ayah Flow */}
               <div
                 dir="rtl"
-                className="my-auto text-center leading-[2.3] sm:leading-[2.6]"
+                className="my-auto text-center leading-[2.95] sm:leading-[3.3]"
               >
                 {sessionAyahs.map((ayah, idx) => {
                   const isSolved = solvedAyahNums.includes(ayah.numberInSurah);
@@ -813,9 +809,9 @@ export default function SusunAyatView({
                           setAyahIndex(idx);
                         }}
                         title={`Ayat ${ayah.numberInSurah} (selesai — ketuk untuk ulangi)`}
-                        className="mx-0.5 inline cursor-pointer rounded-lg px-0.5 transition-colors hover:bg-mint-tint/45"
+                        className="mx-0.5 inline cursor-pointer rounded-lg px-0.5 py-0.5 transition-colors hover:bg-mint-tint/45"
                       >
-                        <span className="font-arabic text-[clamp(1.5rem,3.2vw,2.25rem)] leading-[2.15] text-[#17362b] break-words">
+                        <span className="font-arabic text-[clamp(1.5rem,3.2vw,2.25rem)] leading-[2.3] text-[#17362b] break-words">
                           {ayah.arabic}
                         </span>{' '}
                         <span className="font-arabic-compact mx-1 inline-flex items-center justify-center align-middle text-[clamp(1.05rem,1.9vw,1.35rem)] font-bold leading-none text-play-primary">
@@ -831,7 +827,7 @@ export default function SusunAyatView({
                       <span
                         key={ayah.numberInSurah}
                         ref={activeAyahRef}
-                        className={`mx-0.5 inline rounded-2xl px-1.5 py-0.5 transition-colors ${
+                        className={`mx-0.5 inline rounded-2xl px-2 py-1.5 [box-decoration-break:clone] [-webkit-box-decoration-break:clone] transition-colors sm:px-2.5 sm:py-2 ${
                           ayahSolved
                             ? 'bg-mint-tint/55 ring-1 ring-play-primary/35'
                             : 'bg-mint-tint/30 ring-1 ring-dashed ring-play-primary/45'
@@ -845,7 +841,7 @@ export default function SusunAyatView({
                             return (
                               <span
                                 key={`active-w-${ayah.numberInSurah}-${wIdx}`}
-                                className="animate-slot-settle font-arabic mx-0.5 inline-block break-words text-[clamp(1.5rem,3.2vw,2.25rem)] leading-[1.9] text-on-mint-tint"
+                                className="animate-slot-settle font-arabic mx-0.5 inline-block break-words text-[clamp(1.5rem,3.2vw,2.25rem)] leading-[2] text-on-mint-tint"
                               >
                                 {placed.text}
                               </span>
@@ -856,7 +852,7 @@ export default function SusunAyatView({
                             return (
                               <span
                                 key={`active-s-${ayah.numberInSurah}-${wIdx}`}
-                                className={`mx-1 inline-flex min-w-[3.1rem] items-center justify-center rounded-xl border-2 border-dashed px-2 py-0.5 align-middle transition-colors sm:min-w-[3.6rem] ${
+                                className={`mx-1 inline-flex min-h-[1.85rem] min-w-[3.1rem] items-center justify-center rounded-xl border-2 border-dashed px-2.5 py-1 align-middle transition-colors sm:min-h-[2.1rem] sm:min-w-[3.6rem] ${
                                   wrongFlash
                                     ? 'animate-shake border-rose-err bg-rose-tint'
                                     : 'border-play-primary bg-white shadow-[0_2px_0_rgba(0,105,72,0.18)]'
@@ -882,7 +878,7 @@ export default function SusunAyatView({
                           return (
                             <span
                               key={`active-f-${ayah.numberInSurah}-${wIdx}`}
-                              className="mx-0.5 inline-flex min-w-[2.4rem] items-center justify-center rounded-xl border border-dashed border-play-outline/90 bg-white/70 px-1.5 py-0.5 align-middle sm:min-w-[2.9rem]"
+                              className="mx-0.5 inline-flex min-h-[1.65rem] min-w-[2.4rem] items-center justify-center rounded-xl border border-dashed border-play-outline/90 bg-white/70 px-2 py-1 align-middle sm:min-h-[1.9rem] sm:min-w-[2.9rem]"
                             >
                               {level === 1 ? (
                                 <span className="font-arabic select-none text-[clamp(1.25rem,2.6vw,1.8rem)] leading-[1.65] text-ink/12 blur-[1.3px]">
@@ -919,14 +915,14 @@ export default function SusunAyatView({
                       className="mx-0.5 inline cursor-pointer rounded-lg px-0.5 transition-opacity hover:opacity-100"
                     >
                       {level === 1 ? (
-                        <span className="font-arabic select-none break-words text-[clamp(1.35rem,2.8vw,1.95rem)] leading-[1.95] text-ink/14 blur-[1.4px]">
+                        <span className="font-arabic select-none break-words text-[clamp(1.35rem,2.8vw,1.95rem)] leading-[2.1] text-ink/14 blur-[1.4px]">
                           {ayah.arabic}
                         </span>
                       ) : (
                         words.map((_, wIdx) => (
                           <span
                             key={`future-${ayah.numberInSurah}-${wIdx}`}
-                            className="mx-0.5 inline-block h-4 w-8 rounded-full border border-dashed border-[#dfd3b3] bg-[#f7f1e0]/80 align-middle sm:h-4.5 sm:w-10"
+                            className="mx-0.5 inline-block h-5 w-8 rounded-full border border-dashed border-[#dfd3b3] bg-[#f7f1e0]/80 align-middle sm:h-6 sm:w-10"
                           />
                         ))
                       )}{' '}
@@ -943,7 +939,7 @@ export default function SusunAyatView({
             <footer className="mt-1.5 flex shrink-0 items-center justify-between gap-2 border-t border-[#eadbb2] pt-1.5 text-[11px] text-ink-muted">
               <span className="truncate font-medium">
                 {level === 1
-                  ? 'Mode bayangan lembut · ketuk balok untuk mengisi'
+                  ? 'Mode Petunjuk · ketuk balok untuk mengisi'
                   : 'Ketuk nomor ayat di mushaf untuk berpindah cepat'}
               </span>
               <span className="font-display tabular-nums shrink-0 font-bold text-play-primary">
@@ -955,10 +951,10 @@ export default function SusunAyatView({
           </article>
 
           {/* LEFT (on desktop/tablet) / BOTTOM (on phone): TACTILE PASTEL WORD BANK */}
-          <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 overflow-hidden rounded-3xl border-2 border-b-4 border-play-outline bg-surface p-2 sm:gap-2 sm:p-3 md:order-1 md:col-span-5 md:h-full md:flex-none">
-            {/* Row 1: Ayah Selector + Hint / Shuffle (single ultra-clean row, zero duplication) */}
-            <div className="flex shrink-0 items-center justify-between gap-1.5">
-              <div className="flex min-w-0 items-center gap-1">
+          <section className="@container flex max-h-[54%] min-h-0 min-w-0 shrink-0 flex-col gap-2 overflow-hidden rounded-3xl border-2 border-b-4 border-play-outline bg-surface p-2.5 sm:p-3.5 md:order-1 md:col-span-5 md:h-full md:max-h-none md:flex-none">
+            {/* Row 1: Clean Aligned Ayah Selector Pills + Optional Mistake Counter */}
+            <div className="flex shrink-0 items-center justify-between gap-2">
+              <div className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5">
                 {sessionAyahs.map((a, idx) => {
                   const done = solvedAyahNums.includes(a.numberInSurah);
                   const active = idx === ayahIndex;
@@ -971,12 +967,12 @@ export default function SusunAyatView({
                         setAyahIndex(idx);
                       }}
                       title={`Ayat ${a.numberInSurah}`}
-                      className={`font-display tabular-nums flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs font-bold transition-all ${
+                      className={`font-display tabular-nums flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-b-[3px] px-1.5 text-xs font-bold transition-colors ${
                         active
-                          ? 'bg-play-primary text-white shadow-[0_2px_0_var(--color-play-primary-dark)]'
+                          ? 'border-play-primary-dark bg-play-primary text-white'
                           : done
-                          ? 'border-2 border-play-primary/50 bg-mint-tint text-on-mint-tint'
-                          : 'border-2 border-play-outline bg-play-surface-low text-ink-muted hover:text-ink'
+                          ? 'border-play-primary/50 bg-mint-tint text-on-mint-tint'
+                          : 'border-play-outline bg-play-surface-low text-ink-muted hover:text-ink'
                       }`}
                     >
                       {done && !active ? (
@@ -989,25 +985,42 @@ export default function SusunAyatView({
                 })}
               </div>
 
-              <div className="flex shrink-0 items-center gap-1">
-                {mistakes > 0 && (
-                  <span
-                    title="Salah ketuk"
-                    className="font-display tabular-nums inline-flex h-7 items-center rounded-full bg-rose-tint px-2 text-[11px] font-bold text-on-rose-tint"
-                  >
-                    {mistakes}
-                  </span>
-                )}
+              {mistakes > 0 && (
+                <span
+                  title="Salah ketuk"
+                  className="font-display tabular-nums inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-full border-2 border-[#f0c0ba] bg-rose-tint px-2.5 text-[11px] font-bold text-on-rose-tint"
+                >
+                  <span>Salah</span>
+                  <span>{mistakes}</span>
+                </span>
+              )}
+            </div>
+
+            {/* Row 2: Single-Row Symmetric Action Bar (Audio left · Bantuan & Acak right) */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-play-outline/35 pt-2">
+              <AudioPlayButton
+                globalAyahNumber={currentAyah.globalNumber}
+                showLoop={true}
+                showRecorder={true}
+                isPremium={isPremium}
+                onRequestUnlock={onRequestUnlock}
+                variant="playroom"
+              />
+
+              <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
                 <button
                   type="button"
                   onClick={handleKataHint}
                   disabled={ayahSolved}
                   title="Bantuan isi 1 kata berikutnya"
-                  className="font-display inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border-2 border-b-[3px] border-sunny-gold bg-sunny-tint px-2 text-[11px] font-bold text-on-sunny-tint transition-transform duration-150 hover:bg-[#ffe2c4] active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45 sm:px-2.5"
+                  aria-label="Bantuan isi 1 kata berikutnya"
+                  className="font-display inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border-2 border-b-[3px] border-sunny-gold bg-sunny-tint px-2 text-[11px] font-bold text-on-sunny-tint transition-transform duration-150 hover:bg-[#ffe2c4] active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45 sm:h-9 sm:px-2.5 sm:text-xs @[420px]:px-3"
                 >
-                  <Lightbulb className="h-3.5 w-3.5 text-brass-deep" />
-                  <span className="hidden sm:inline">Bantuan</span>
-                  {hintsUsed > 0 && <span className="tabular-nums opacity-80">{hintsUsed}</span>}
+                  <Lightbulb className="h-3.5 w-3.5 shrink-0 text-brass-deep" />
+                  <span className="hidden @[420px]:inline">Bantuan</span>
+                  {hintsUsed > 0 && (
+                    <span className="tabular-nums opacity-80">{hintsUsed}</span>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -1017,50 +1030,44 @@ export default function SusunAyatView({
                   }}
                   title="Acak ulang balok kata"
                   aria-label="Acak ulang balok kata"
-                  className="font-display inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border-2 border-b-[3px] border-play-outline bg-play-surface-low px-2 text-[11px] font-bold text-ink transition-transform duration-150 hover:bg-[#ede8dc] active:translate-y-0.5 sm:px-2.5"
+                  className="font-display inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border-2 border-b-[3px] border-play-outline bg-play-surface-low px-2 text-[11px] font-bold text-ink transition-transform duration-150 hover:bg-[#ede8dc] active:translate-y-0.5 sm:h-9 sm:px-2.5 sm:text-xs @[420px]:px-3"
                 >
-                  <Shuffle className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Acak</span>
+                  <Shuffle className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden @[420px]:inline">Acak</span>
                 </button>
               </div>
             </div>
 
-            {/* Row 2: Compact Audio Controls */}
-            <div className="shrink-0">
-              <AudioPlayButton
-                globalAyahNumber={currentAyah.globalNumber}
-                showLoop={true}
-                showRecorder={true}
-                isPremium={isPremium}
-                onRequestUnlock={onRequestUnlock}
-                variant="playroom"
-              />
-            </div>
-
-            {/* Colorful Pastel Wooden-Block Word Tiles (content-start prevents top-clipping) */}
-            <div className="min-h-0 flex-1 overflow-y-auto border-t border-play-surface-low pt-1.5">
+            {/* Balanced Pastel Wooden-Block Word Tiles */}
+            <div className="play-scroll min-h-0 flex-1 overflow-y-auto border-t border-play-outline/35 pt-2 pb-1 pr-0.5">
               {bankWords.length > 0 ? (
                 <div
                   dir="rtl"
-                  className={`grid content-start gap-1.5 sm:gap-2 ${
-                    bankWords.length >= 5 ? 'grid-cols-3 md:grid-cols-2' : 'grid-cols-2'
-                  }`}
+                  className="flex flex-wrap content-start justify-center gap-1.5 sm:gap-2"
                 >
                   {bankWords.map((token) => {
                     const colorClass =
                       PASTEL_TILE_CLASSES[token.targetIndex % PASTEL_TILE_CLASSES.length];
+                    const widthClass =
+                      bankWords.length === 1
+                        ? 'w-full max-w-[14rem]'
+                        : bankWords.length === 2 || bankWords.length === 4
+                        ? 'flex-[1_1_calc(50%-0.375rem)]'
+                        : 'min-w-[29%] flex-[1_1_29%]';
                     return (
                       <button
                         key={token.id}
                         type="button"
                         onClick={() => handleWordPick(token)}
-                        className={`flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border-2 border-b-4 px-2.5 py-2 text-center transition-transform duration-150 active:translate-y-0.5 sm:min-h-14 sm:px-3 ${
+                        className={`${widthClass} flex min-h-11 cursor-pointer items-center justify-center rounded-2xl border-2 border-b-4 px-2.5 py-1.5 text-center transition-transform duration-150 active:translate-y-0.5 sm:min-h-[3.25rem] sm:px-3 sm:py-2 ${
                           wrongTokenId === token.id
                             ? 'animate-shake border-rose-err bg-rose-tint text-on-rose-tint'
                             : colorClass
                         }`}
                       >
-                        <span className={`font-arabic w-full whitespace-normal break-words leading-[1.65] ${wordSizeClass}`}>
+                        <span
+                          className={`font-arabic w-full whitespace-normal break-words leading-[1.55] ${wordSizeClass}`}
+                        >
                           {token.text}
                         </span>
                       </button>
@@ -1084,7 +1091,7 @@ export default function SusunAyatView({
             </div>
 
             {/* Docked Calm Feedback & Quick Skip/Next Row */}
-            <div className="flex h-7 shrink-0 items-center justify-between gap-2 border-t border-play-surface-low pt-1 sm:h-8">
+            <div className="flex h-7 shrink-0 items-center justify-between gap-2 border-t border-play-outline/35 pt-1.5 sm:h-8">
               {ayahSolved ? (
                 <>
                   <span className="font-display truncate text-xs font-bold text-play-primary">
@@ -1267,7 +1274,7 @@ export default function SusunAyatView({
         </div>
       )}
 
-      {/* SUB-MODE 3: TEBAK LANJUTAN AYAT / SAMBUNG AYAT */}
+      {/* SUB-MODE 3: SAMBUNG AYAT BERIKUTNYA */}
       {subMode === 'lanjutan' && !loading && !errorMsg && !sessionDone && allAyahs.length > 0 && (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <LanjutanAyatBoard
@@ -1288,7 +1295,7 @@ export default function SusunAyatView({
         </div>
       )}
 
-      {/* SUB-MODE 4: AYAT HILANG (ISI KATA KOSONG) */}
+      {/* SUB-MODE 4: LENGKAPI KATA AYAT */}
       {subMode === 'hilang' && !loading && !errorMsg && !sessionDone && allAyahs.length > 0 && (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <AyatHilangBoard
@@ -1311,7 +1318,7 @@ export default function SusunAyatView({
         </div>
       )}
 
-      {/* SUB-MODE 5: COCOKKAN PASANGAN AYAT - ARTI */}
+      {/* SUB-MODE 5: BALIK KARTU AYAT */}
       {subMode === 'pasangan' && !loading && !errorMsg && !sessionDone && allAyahs.length > 0 && (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <MemoryMatchBoard

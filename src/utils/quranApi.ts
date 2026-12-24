@@ -156,7 +156,7 @@ export function splitArabicWords(text: string): string[] {
 }
 
 /**
- * Splits an Indonesian translation into readable 2-4 word phrase chunks for Tebak Arti.
+ * Splits an Indonesian translation into readable 2-4 word phrase chunks for Rangkai Arti.
  */
 export function splitTranslationChunks(text: string): string[] {
   const cleaned = text.replace(/[()[\]"“”]/g, '').replace(/\s+/g, ' ').trim();

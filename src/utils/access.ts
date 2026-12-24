@@ -9,7 +9,7 @@ export const FREE_SURAH_NUMBERS: number[] = [1, 103, 108, 112, 113, 114];
 
 /**
  * Mode permainan gratis di dalam halaman Susun Ayat.
- * Mode lainnya (Urutan, Sambung Ayat, Ayat Hilang, Pasangan, Ayat Serupa)
+ * Mode lainnya (Urutan, Sambung Ayat, Lengkapi Kata, Balik Kartu Ayat, Ayat Serupa)
  * tampil dengan gembok emas dan terbuka di Paket Lengkap.
  */
 export const FREE_SUB_MODES: SusunSubMode[] = ['kata'];
