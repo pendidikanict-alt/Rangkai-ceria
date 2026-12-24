@@ -1,0 +1,450 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "UthmanicHafs";
+  src: url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-display: "Mali", system-ui, sans-serif;
+  --font-title: "Bubblegum Sans", "Mali", system-ui, cursive;
+  --font-sans: "Mali", system-ui, sans-serif;
+  --font-arabic: "UthmanicHafs", "Amiri", "Traditional Arabic", "Scheherazade New", serif;
+
+  /* Storybook cheerful palette tuned to our illustrations */
+  --color-canvas: #fbf8f1;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f0f6f2;
+  --color-line: #e2e8e0;
+  --color-line-strong: #c8d8cd;
+
+  --color-ink: #1f332c;
+  --color-ink-muted: #49635a;
+  --color-ink-subtle: #6e877e;
+
+  /* Emerald teal primary */
+  --color-emerald-brand: #139672;
+  --color-emerald-brand-hover: #0e7f60;
+  --color-emerald-brand-deep: #0b6b50;
+  --color-emerald-soft: #e3f5ee;
+  --color-emerald-tint: #ebf8f3;
+
+  /* Sunny marigold (stars, streak, fun highlights) */
+  --color-brass: #e69512;
+  --color-brass-deep: #bd770a;
+  --color-brass-soft: #fff4d8;
+
+  /* Friendly sky blue */
+  --color-sky-brand: #2d87c8;
+  --color-sky-deep: #226ea5;
+  --color-sky-soft: #eaf4fc;
+
+  /* Soft coral error / playful accents */
+  --color-coral: #df695f;
+  --color-rose-err: #d14f45;
+  --color-rose-soft: #fdeceb;
+
+  /* Tactile pastel candy-block tokens (playroom) */
+  --color-mint-tint: #beffdc;
+  --color-on-mint-tint: #003825;
+  --color-sky-tint: #e7f2ff;
+  --color-on-sky-tint: #003351;
+  --color-sky-rim: #5bb8fe;
+  --color-sunny-tint: #ffeede;
+  --color-on-sunny-tint: #472a00;
+  --color-sunny-gold: #ffb95f;
+  --color-lavender-tint: #f2ebff;
+  --color-on-lavender-tint: #3b1e6d;
+  --color-rose-tint: #ffedea;
+  --color-on-rose-tint: #690005;
+  --color-rose-rim: #ffdad6;
+  --color-play-primary: #006948;
+  --color-play-primary-dark: #004e35;
+  --color-play-surface-low: #f7f3ea;
+  --color-play-outline: #bccac0;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-synthesis: none;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(227, 245, 238, 0.72) 0%, transparent 32%),
+      radial-gradient(circle at 88% 12%, rgba(255, 244, 216, 0.68) 0%, transparent 28%),
+      radial-gradient(circle at 80% 85%, rgba(234, 244, 252, 0.58) 0%, transparent 34%);
+    color: var(--color-ink);
+  }
+
+  h1, h2 {
+    font-family: var(--font-title);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9), 0 3px 0 rgba(19, 150, 114, 0.12);
+  }
+
+  h3, h4, header, nav, button, th, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+  }
+
+  input, textarea, select {
+    font-family: var(--font-sans);
+    font-weight: 500;
+  }
+}
+
+.font-title {
+  font-family: var(--font-title);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.95), 0 3px 0 rgba(19, 150, 114, 0.1);
+}
+
+.kid-sticker-text {
+  text-shadow:
+    -1.5px -1.5px 0 #ffffff,
+    1.5px -1.5px 0 #ffffff,
+    -1.5px 1.5px 0 #ffffff,
+    1.5px 1.5px 0 #ffffff,
+    0 3px 0 rgba(31, 51, 44, 0.1);
+}
+
+@layer components {
+  .font-arabic {
+    font-family: var(--active-arabic-font, var(--font-arabic));
+    font-weight: 400;
+    line-height: 2.15;
+    letter-spacing: 0;
+    word-spacing: 0.06em;
+    font-feature-settings: "liga" 1, "kern" 1, "mark" 1, "mkmk" 1;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .font-arabic-compact {
+    font-family: var(--active-arabic-font, var(--font-arabic));
+    font-weight: 400;
+    line-height: 1.85;
+    letter-spacing: 0;
+    word-spacing: 0.04em;
+    font-feature-settings: "liga" 1, "kern" 1, "mark" 1, "mkmk" 1;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :root[data-arabic-font="madinah"] .font-arabic {
+    line-height: 2.1;
+    word-spacing: 0.07em;
+  }
+
+  :root[data-arabic-font="madinah"] .font-arabic-compact {
+    line-height: 1.8;
+    word-spacing: 0.05em;
+  }
+
+  :root[data-arabic-font="scheherazade"] .font-arabic {
+    line-height: 2.45;
+  }
+
+  :root[data-arabic-font="scheherazade"] .font-arabic-compact {
+    line-height: 2.05;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile toy-block controls */
+.toy-btn-primary {
+  box-shadow: 0 4px 0 var(--color-emerald-brand-deep);
+  transition: transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms ease;
+}
+.toy-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 var(--color-emerald-brand-deep);
+}
+.toy-btn-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--color-emerald-brand-deep);
+}
+
+.toy-btn-white {
+  box-shadow: 0 3px 0 #d5e0d9;
+  transition: transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 130ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms ease;
+}
+.toy-btn-white:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 #c8d6cd;
+}
+.toy-btn-white:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #c8d6cd;
+}
+
+.toy-tile {
+  box-shadow: 0 4px 0 #d2dfd6;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.toy-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #b8dfd0;
+}
+.toy-tile:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #b8dfd0;
+}
+
+.toy-card {
+  box-shadow: 0 5px 0 #e0e8e1;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease;
+}
+.toy-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 0 #d2e4db;
+}
+
+/* Smooth page & celebratory animations (compositor-only) */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cardPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes shakeX {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes slotSettle {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.6;
+  }
+  60% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes burstFly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.35) rotate(0deg);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(1.15) rotate(var(--rot));
+  }
+}
+
+@keyframes confettiArc {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  58% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) * 0.72), var(--ty)) scale(1.08) rotate(calc(var(--rot) * 0.6));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), calc(var(--ty) + 125px)) scale(0.85) rotate(var(--rot));
+  }
+}
+
+@keyframes ringExpand {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes badgeFloatUp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(1.08);
+  }
+  42% {
+    opacity: 1;
+    transform: translate(-50%, -22px) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -32px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -46px) scale(0.92);
+  }
+}
+
+@keyframes correctGlow {
+  0% {
+    box-shadow: 0 6px 0 #dceee6, 0 0 0 0 rgba(19, 150, 114, 0.38);
+    transform: scale(1);
+  }
+  35% {
+    box-shadow: 0 8px 0 #a9dec7, 0 0 0 10px rgba(230, 149, 18, 0.16);
+    transform: scale(1.015);
+  }
+  100% {
+    box-shadow: 0 6px 0 #dceee6, 0 0 0 18px rgba(19, 150, 114, 0);
+    transform: scale(1);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-card-pop {
+  animation: cardPop 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-shake {
+  animation: shakeX 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-slot-settle {
+  animation: slotSettle 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gentle-float {
+  animation: gentleFloat 3.6s ease-in-out infinite;
+}
+
+.animate-burst-fly {
+  animation: burstFly 860ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-confetti-arc {
+  animation: confettiArc 1180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-ring-expand {
+  animation: ringExpand 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-badge-float {
+  animation: badgeFloatUp 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-correct-glow {
+  animation: correctGlow 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-card-pop,
+  .animate-shake,
+  .animate-slot-settle,
+  .animate-gentle-float,
+  .animate-burst-fly,
+  .animate-confetti-arc,
+  .animate-ring-expand,
+  .animate-badge-float,
+  .animate-correct-glow {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-area {
+    display: block !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

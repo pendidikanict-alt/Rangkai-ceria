@@ -1,0 +1,6 @@
+{
+  "name": "Mushaf Play",
+  "description": "Aplikasi permainan murojaah hafalan Al-Qur'an 30 Juz: susun letak ayat, tebak arti, dan latihan ayat serupa (mutasyabihat) dengan multi profil dan sertifikat apresiasi.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
