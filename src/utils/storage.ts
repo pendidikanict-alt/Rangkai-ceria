@@ -137,7 +137,8 @@ export function loadAppState(): AppState {
               : p
           )
         : parsed.profiles,
-      isPremium: Boolean(parsed.isPremium),
+      isPremium: false,
+      activatedCode: undefined,
     };
   } catch {
     return createDefaultState();
@@ -146,7 +147,11 @@ export function loadAppState(): AppState {
 
 export function saveAppState(state: AppState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const safeLocal = {
+      activeProfileId: state.activeProfileId,
+      profiles: state.profiles,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(safeLocal));
   } catch {
     // Ignore storage quota errors
   }

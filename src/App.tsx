@@ -1,5 +1,13 @@
-import { useEffect, useState } from 'react';
-import type { AppRoute, AppState, ArabicFontId, CheckInClaimResult, GameLevel, SusunSubMode } from './types';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type {
+  AppRoute,
+  AppState,
+  ArabicFontId,
+  CheckInClaimResult,
+  GameLevel,
+  PlayerProfile,
+  SusunSubMode,
+} from './types';
 import {
   addPlayerProfile,
   claimDailyCheckIn,
@@ -10,16 +18,28 @@ import {
   recordMutasyabihatAnswer,
   recordSurahSession,
   renamePlayerProfile,
-  resetToDemoMode,
   saveAppState,
   setProfileArabicFont,
   setProfileLastSurah,
   toggleProfileSound,
-  unlockPremium,
 } from './utils/storage';
 import { isArabicFontUnlocked, isSubModeUnlocked, isSurahUnlocked } from './utils/access';
+import {
+  buildWhatsappUrl,
+  DEFAULT_STORE_SETTINGS,
+  deactivateLicense,
+  fetchLicenseStatus,
+  fetchStoreSettings,
+  loadCloudSync,
+  saveCloudSync,
+  type LicenseStatus,
+  type StoreSettings,
+} from './utils/api';
 import Header from './components/Header';
 import PremiumLockModal from './components/PremiumLockModal';
+import AdminPanelModal from './components/AdminPanelModal';
+import LegalPrivacyModal from './components/LegalPrivacyModal';
+import OfflineIndicator from './components/OfflineIndicator';
 import HomeView from './views/HomeView';
 import SusunAyatView from './views/SusunAyatView';
 import TebakArtiView from './views/TebakArtiView';
@@ -29,6 +49,19 @@ export default function App() {
   const [appState, setAppState] = useState<AppState>(() => loadAppState());
   const [route, setRoute] = useState<AppRoute>('home');
   const [lockModal, setLockModal] = useState<{ open: boolean; reason?: string }>({ open: false });
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [legalModal, setLegalModal] = useState<{ open: boolean; tab: 'privacy' | 'terms' }>({
+    open: false,
+    tab: 'privacy',
+  });
+
+  // Server-authoritative license & store settings
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+  const [licenseStatus, setLicenseStatus] = useState<LicenseStatus>({ active: false });
+  const [syncState, setSyncState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
+  const skipNextAutoSyncRef = useRef(true);
+  const syncTimerRef = useRef<number | null>(null);
 
   // Deep-link launch params for smooth menu transitions
   const [susunParams, setSusunParams] = useState<{
@@ -48,7 +81,33 @@ export default function App() {
     saveAppState(appState);
   }, [appState]);
 
-  const isPremium = Boolean(appState.isPremium);
+  // Verify license & fetch store settings from backend on startup
+  useEffect(() => {
+    let active = true;
+    fetchStoreSettings()
+      .then((settings) => {
+        if (active) setStoreSettings(settings);
+      })
+      .catch(() => {
+        // Keep safe defaults offline
+      });
+
+    fetchLicenseStatus()
+      .then((status) => {
+        if (!active) return;
+        setLicenseStatus(status);
+        if (status.lastSyncAt) setLastSyncAt(status.lastSyncAt);
+      })
+      .catch(() => {
+        // Keep demo mode if backend cannot be reached
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const isPremium = Boolean(licenseStatus.active);
   const activeProfile = getActiveProfile(appState);
   const preferredFont: ArabicFontId = activeProfile.arabicFont || 'madinah';
   const activeArabicFont: ArabicFontId = isArabicFontUnlocked(preferredFont, isPremium)
@@ -60,6 +119,45 @@ export default function App() {
     root.style.setProperty('--active-arabic-font', getArabicFontFamily(activeArabicFont));
     root.setAttribute('data-arabic-font', activeArabicFont);
   }, [activeArabicFont]);
+
+  const performCloudSave = useCallback(async (stateToSave: AppState) => {
+    setSyncState('saving');
+    try {
+      const res = await saveCloudSync({
+        activeProfileId: stateToSave.activeProfileId,
+        profiles: stateToSave.profiles,
+      });
+      setLastSyncAt(res.updatedAt);
+      setSyncState('saved');
+    } catch (err) {
+      setSyncState('error');
+      throw err;
+    }
+  }, []);
+
+  // Debounced auto-sync to cloud for licensed families / schools
+  useEffect(() => {
+    if (!isPremium) return;
+    if (skipNextAutoSyncRef.current) {
+      skipNextAutoSyncRef.current = false;
+      return;
+    }
+    if (syncTimerRef.current !== null) {
+      window.clearTimeout(syncTimerRef.current);
+    }
+    syncTimerRef.current = window.setTimeout(() => {
+      syncTimerRef.current = null;
+      performCloudSave(appState).catch(() => {
+        // Silent retry on next state update or manual sync
+      });
+    }, 1800);
+
+    return () => {
+      if (syncTimerRef.current !== null) {
+        window.clearTimeout(syncTimerRef.current);
+      }
+    };
+  }, [appState.profiles, appState.activeProfileId, isPremium, performCloudSave]);
 
   const rawLastSurah = activeProfile.lastSurahNumber || 113;
   const lastSurah = isSurahUnlocked(rawLastSurah, isPremium) ? rawLastSurah : 113;
@@ -124,7 +222,40 @@ export default function App() {
     return result;
   }
 
+  async function handleManualSyncLoad() {
+    const res = await loadCloudSync();
+    if (!res.hasBackup || !res.payload || !Array.isArray(res.payload.profiles) || res.payload.profiles.length === 0) {
+      throw new Error('Belum ada backup progres tersimpan di cloud.');
+    }
+    skipNextAutoSyncRef.current = true;
+    const restoredProfiles = res.payload.profiles;
+    const nextActiveId = restoredProfiles.some((p) => p.id === res.payload?.activeProfileId)
+      ? (res.payload.activeProfileId as string)
+      : restoredProfiles[0].id;
+    setAppState((prev) => ({
+      ...prev,
+      activeProfileId: nextActiveId,
+      profiles: restoredProfiles,
+    }));
+    if (res.updatedAt) setLastSyncAt(res.updatedAt);
+    setSyncState('saved');
+  }
+
+  async function handleDeactivateDevice() {
+    try {
+      await deactivateLicense();
+    } finally {
+      setLicenseStatus({ active: false });
+      setLastSyncAt(null);
+      setSyncState('idle');
+    }
+  }
+
   const isGameRoute = route === 'susun-ayat' || route === 'tebak-arti';
+  const footerWaHref = buildWhatsappUrl(
+    storeSettings.whatsappNumber,
+    'Assalamu’alaikum, saya butuh bantuan terkait Rangkai Ayat Ceria.'
+  );
 
   return (
     <div
@@ -232,7 +363,9 @@ export default function App() {
             profiles={appState.profiles}
             activeProfile={activeProfile}
             isPremium={isPremium}
-            activatedCode={appState.activatedCode}
+            licenseStatus={licenseStatus}
+            syncState={syncState}
+            lastSyncAt={lastSyncAt}
             onSelectProfile={(id) =>
               setAppState((prev) => ({ ...prev, activeProfileId: id }))
             }
@@ -253,32 +386,104 @@ export default function App() {
               setAppState((prev) => setProfileArabicFont(prev, fontId))
             }
             onRequestUnlock={openUnlock}
-            onResetToDemo={() => setAppState((prev) => resetToDemoMode(prev))}
+            onManualSyncSave={() => performCloudSave(appState)}
+            onManualSyncLoad={handleManualSyncLoad}
+            onDeactivateDevice={handleDeactivateDevice}
           />
         )}
       </main>
 
       {!isGameRoute && (
         <footer className="no-print border-t-2 border-line bg-canvas/80 pb-20 md:pb-0">
-          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-5 py-6 text-xs text-ink-subtle sm:flex-row sm:items-center sm:px-8">
-            <p>
-              <strong className="font-display font-semibold text-emerald-brand">
-                Rangkai Ayat Ceria
-              </strong>{' '}
-              — Teman bermain &amp; murojaah Al-Qur&apos;an. Tetap rujuk mushaf dan bimbingan guru
-              mengaji.
-            </p>
-            <p className="shrink-0">Acuan Mushaf Uthmani &amp; Terjemahan Indonesia</p>
+          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-5 py-6 text-xs text-ink-subtle sm:flex-row sm:items-center sm:px-8">
+            <div className="space-y-1">
+              <p>
+                <strong className="font-display font-semibold text-emerald-brand">
+                  Rangkai Ayat Ceria
+                </strong>{' '}
+                — Teman bermain &amp; murojaah Al-Qur&apos;an. Tetap rujuk mushaf dan bimbingan guru
+                mengaji.
+              </p>
+              <p>{storeSettings.brandNote}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-semibold shrink-0">
+              <button
+                type="button"
+                onClick={() => setLegalModal({ open: true, tab: 'privacy' })}
+                className="cursor-pointer transition-colors hover:text-emerald-brand"
+              >
+                Privasi
+              </button>
+              <button
+                type="button"
+                onClick={() => setLegalModal({ open: true, tab: 'terms' })}
+                className="cursor-pointer transition-colors hover:text-emerald-brand"
+              >
+                Syarat
+              </button>
+              {footerWaHref && (
+                <a
+                  href={footerWaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-emerald-brand"
+                >
+                  CS WhatsApp
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setAdminOpen(true)}
+                className="cursor-pointer opacity-70 transition-opacity hover:opacity-100 hover:text-emerald-brand"
+              >
+                Admin
+              </button>
+            </div>
           </div>
         </footer>
       )}
+
+      <OfflineIndicator />
 
       <PremiumLockModal
         open={lockModal.open}
         reason={lockModal.reason}
         soundEnabled={activeProfile.soundEnabled}
+        storeSettings={storeSettings}
         onClose={() => setLockModal({ open: false })}
-        onUnlock={(code) => setAppState((prev) => unlockPremium(prev, code))}
+        onActivated={(status, cloudBackup) => {
+          setLicenseStatus(status);
+          if (status.lastSyncAt) setLastSyncAt(status.lastSyncAt);
+          if (cloudBackup && Array.isArray(cloudBackup.profiles) && cloudBackup.profiles.length > 0) {
+            const restored = cloudBackup.profiles as PlayerProfile[];
+            const nextId = restored.some((p) => p.id === cloudBackup.activeProfileId)
+              ? (cloudBackup.activeProfileId as string)
+              : restored[0].id;
+            skipNextAutoSyncRef.current = true;
+            setAppState((prev) => ({
+              ...prev,
+              activeProfileId: nextId,
+              profiles: restored,
+            }));
+          } else {
+            skipNextAutoSyncRef.current = false;
+          }
+        }}
+      />
+
+      <AdminPanelModal
+        open={adminOpen}
+        storeSettings={storeSettings}
+        onClose={() => setAdminOpen(false)}
+        onSettingsUpdated={(updated) => setStoreSettings(updated)}
+      />
+
+      <LegalPrivacyModal
+        open={legalModal.open}
+        tab={legalModal.tab}
+        storeSettings={storeSettings}
+        onClose={() => setLegalModal({ open: false, tab: legalModal.tab })}
+        onSwitchTab={(tab) => setLegalModal({ open: true, tab })}
       />
     </div>
   );

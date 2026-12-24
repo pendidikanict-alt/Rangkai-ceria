@@ -8,21 +8,36 @@ import {
   Sparkles,
   X,
   AlertCircle,
+  ExternalLink,
+  MessageCircle,
+  Loader2,
 } from 'lucide-react';
-import { normalizeActivationCode, validateActivationCode } from '../utils/access';
+import type { PlayerProfile } from '../types';
+import { normalizeActivationCode } from '../utils/access';
+import {
+  activateLicense,
+  buildWhatsappUrl,
+  safeExternalUrl,
+  type LicenseStatus,
+  type StoreSettings,
+} from '../utils/api';
 import { playMumtazFanfare, playWrongSound } from '../utils/sound';
 
 interface PremiumLockModalProps {
   open: boolean;
   reason?: string;
   soundEnabled: boolean;
+  storeSettings: StoreSettings;
   onClose: () => void;
-  onUnlock: (normalizedCode: string) => void;
+  onActivated: (
+    status: LicenseStatus,
+    cloudBackup?: { activeProfileId?: string; profiles?: PlayerProfile[] } | null
+  ) => void;
 }
 
 function generateMathChallenge() {
-  const a = 3 + Math.floor(Math.random() * 6); // 3..8
-  const b = 2 + Math.floor(Math.random() * 6); // 2..7
+  const a = 3 + Math.floor(Math.random() * 6);
+  const b = 2 + Math.floor(Math.random() * 6);
   return { a, b, answer: a + b };
 }
 
@@ -30,8 +45,9 @@ export default function PremiumLockModal({
   open,
   reason,
   soundEnabled,
+  storeSettings,
   onClose,
-  onUnlock,
+  onActivated,
 }: PremiumLockModalProps) {
   const [step, setStep] = useState<'gate' | 'upgrade' | 'unlocked'>('gate');
   const [challenge, setChallenge] = useState(() => generateMathChallenge());
@@ -40,6 +56,9 @@ export default function PremiumLockModal({
 
   const [codeInput, setCodeInput] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
+  const [activating, setActivating] = useState(false);
+  const [activatedPlan, setActivatedPlan] = useState<'keluarga' | 'tpq'>('keluarga');
+  const [activatedInstitution, setActivatedInstitution] = useState<string>('');
   const [shake, setShake] = useState(false);
 
   useEffect(() => {
@@ -50,11 +69,18 @@ export default function PremiumLockModal({
       setMathError(null);
       setCodeInput('');
       setCodeError(null);
+      setActivating(false);
       setShake(false);
     }
   }, [open]);
 
   if (!open) return null;
+
+  const checkoutHref = safeExternalUrl(storeSettings.checkoutUrl);
+  const waHref = buildWhatsappUrl(
+    storeSettings.whatsappNumber,
+    'Assalamu’alaikum, saya ingin memesan kode lisensi Paket Lengkap Rangkai Ayat Ceria.'
+  );
 
   function handleGateSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -70,25 +96,34 @@ export default function PremiumLockModal({
     setStep('upgrade');
   }
 
-  function handleCodeSubmit(e: React.FormEvent) {
+  async function handleCodeSubmit(e: React.FormEvent) {
     e.preventDefault();
     const normalized = normalizeActivationCode(codeInput);
     if (!normalized) {
-      setCodeError('Masukkan kode aktivasi terlebih dahulu.');
+      setCodeError('Masukkan kode lisensi terlebih dahulu.');
       return;
     }
-    if (!validateActivationCode(normalized)) {
+    setActivating(true);
+    setCodeError(null);
+    try {
+      const result = await activateLicense(normalized);
+      setActivatedPlan(result.plan === 'tpq' ? 'tpq' : 'keluarga');
+      setActivatedInstitution(result.institutionName || '');
+      onActivated(result, result.cloudBackup);
+      playMumtazFanfare(soundEnabled);
+      setStep('unlocked');
+    } catch (err) {
       playWrongSound(soundEnabled);
-      setCodeError('Kode aktivasi tidak dikenali. Periksa kembali huruf dan tanda hubungnya.');
+      setCodeError(
+        err instanceof Error
+          ? err.message
+          : 'Kode lisensi tidak valid atau gagal terhubung ke server.'
+      );
       setShake(true);
       setTimeout(() => setShake(false), 450);
-      return;
+    } finally {
+      setActivating(false);
     }
-
-    setCodeError(null);
-    onUnlock(normalized);
-    playMumtazFanfare(soundEnabled);
-    setStep('unlocked');
   }
 
   return (
@@ -97,7 +132,7 @@ export default function PremiumLockModal({
       onClick={onClose}
     >
       <div
-        className={`animate-card-pop relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border-2 border-[#ebd088] bg-surface shadow-[0_12px_0_rgba(31,51,44,0.14)] ${
+        className={`animate-card-pop relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border-2 border-[#ebd088] bg-surface shadow-[0_12px_0_rgba(31,51,44,0.14)] ${
           shake ? 'animate-shake' : ''
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -126,8 +161,8 @@ export default function PremiumLockModal({
                 {step === 'unlocked'
                   ? 'Semua surah & permainan kini siap dimainkan.'
                   : step === 'gate'
-                  ? 'Khusus Ayah & Bunda sebelum membuka fitur berbayar'
-                  : 'Buka seluruh fitur belajar Al-Qur’an untuk ananda'}
+                  ? 'Khusus Ayah & Bunda sebelum membuka halaman pembelian'
+                  : 'Sekali bayar, belajar tenang tanpa iklan bersama ananda'}
               </p>
             </div>
           </div>
@@ -204,6 +239,7 @@ export default function PremiumLockModal({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-2xl border-2 border-line bg-canvas p-4">
                   <p className="font-display text-xs font-bold text-ink-muted">Demo Gratis</p>
+                  <p className="font-title mt-1 text-2xl text-ink">Rp0</p>
                   <ul className="mt-3 space-y-2 text-xs text-ink-muted">
                     <li className="flex items-start gap-2">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-brand" />
@@ -215,15 +251,29 @@ export default function PremiumLockModal({
                     </li>
                     <li className="flex items-start gap-2">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-brand" />
-                      <span>Font Arab Amiri</span>
+                      <span>Font Mushaf Madinah &amp; Amiri</span>
                     </li>
                   </ul>
                 </div>
 
                 <div className="rounded-2xl border-2 border-[#e6c25b] bg-gradient-to-br from-[#fff8e1] to-[#edf9f4] p-4 shadow-[0_4px_0_#eddba0]">
-                  <div className="flex items-center gap-1.5">
-                    <Crown className="h-4 w-4 text-brass" />
-                    <p className="font-display text-xs font-bold text-brass-deep">Paket Lengkap</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <Crown className="h-4 w-4 text-brass" />
+                      <p className="font-display text-xs font-bold text-brass-deep">
+                        Paket Keluarga
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                    <span className="font-title text-2xl text-emerald-brand">
+                      {storeSettings.promoPrice}
+                    </span>
+                    {storeSettings.normalPrice && (
+                      <span className="text-xs font-semibold text-ink-subtle line-through">
+                        {storeSettings.normalPrice}
+                      </span>
+                    )}
                   </div>
                   <ul className="mt-3 space-y-2 text-xs font-medium text-ink">
                     <li className="flex items-start gap-2">
@@ -236,41 +286,81 @@ export default function PremiumLockModal({
                     </li>
                     <li className="flex items-start gap-2">
                       <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-brand" />
-                      <span>3 pilihan font Arab ramah anak</span>
+                      <span>4 pilihan font Arab ramah anak</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-brand" />
-                      <span>Audio ulang, rekam suara, multi profil &amp; cetak sertifikat</span>
+                      <span>
+                        Audio ulang, rekam suara lokal, multi profil, cloud backup &amp; unduh
+                        sertifikat PNG
+                      </span>
                     </li>
                   </ul>
+                  <p className="mt-3 border-t border-[#e9d79e] pt-2 text-[11px] font-semibold text-brass-deep">
+                    Tersedia Paket TPQ / Sekolah: {storeSettings.tpqPrice}
+                  </p>
                 </div>
               </div>
 
-              {/* Activation Code Form */}
+              {/* Purchase CTA buttons (configured from Admin Panel) */}
+              {(checkoutHref || waHref) && (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  {checkoutHref && (
+                    <a
+                      href={checkoutHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="toy-btn-primary font-display inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-brand px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-brand-hover"
+                    >
+                      <Crown className="h-4 w-4" />
+                      <span>Beli Kode Lisensi</span>
+                      <ExternalLink className="h-3.5 w-3.5 opacity-85" />
+                    </a>
+                  )}
+                  {waHref && (
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="toy-btn-white font-display inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#b4e2cf] bg-emerald-tint px-4 py-3 text-sm font-semibold text-emerald-brand hover:bg-[#d8f3e8]"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      <span>Pesan / Tanya via WA</span>
+                    </a>
+                  )}
+                </div>
+              )}
+
+              {/* Server-Verified Activation Code Form */}
               <form
                 onSubmit={handleCodeSubmit}
-                className="rounded-2xl border-2 border-[#cbe5da] bg-emerald-tint/45 p-4 space-y-3"
+                className="space-y-3 rounded-2xl border-2 border-[#cbe5da] bg-emerald-tint/45 p-4"
               >
                 <label className="font-display flex items-center gap-1.5 text-xs font-bold text-emerald-brand-deep">
                   <KeyRound className="h-4 w-4 text-emerald-brand" />
-                  <span>Punya Kode Aktivasi?</span>
+                  <span>Sudah Punya Kode Lisensi?</span>
                 </label>
                 <div className="flex flex-col gap-2.5 sm:flex-row">
                   <input
                     type="text"
                     value={codeInput}
+                    disabled={activating}
                     onChange={(e) => {
                       setCodeInput(e.target.value);
                       if (codeError) setCodeError(null);
                     }}
-                    placeholder="Contoh: CERIA-DEMO-2026"
-                    className="font-display flex-1 rounded-xl border-2 border-line-strong bg-surface px-3.5 py-2.5 text-sm font-semibold uppercase tracking-wide text-ink placeholder:normal-case placeholder:font-normal placeholder:tracking-normal placeholder:text-ink-subtle focus:border-emerald-brand focus:outline-none"
+                    placeholder="Contoh: RAC-XXXX-XXXX-XXXX"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    className="font-display flex-1 rounded-xl border-2 border-line-strong bg-surface px-3.5 py-2.5 text-sm font-semibold uppercase tracking-wide text-ink placeholder:normal-case placeholder:font-normal placeholder:tracking-normal placeholder:text-ink-subtle focus:border-emerald-brand focus:outline-none disabled:opacity-60"
                   />
                   <button
                     type="submit"
-                    className="toy-btn-primary font-display cursor-pointer whitespace-nowrap rounded-xl bg-emerald-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-brand-hover"
+                    disabled={activating}
+                    className="toy-btn-primary font-display inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Aktifkan
+                    {activating && <Loader2 className="h-4 w-4 animate-spin" />}
+                    <span>{activating ? 'Memeriksa...' : 'Aktifkan'}</span>
                   </button>
                 </div>
 
@@ -282,18 +372,8 @@ export default function PremiumLockModal({
                 )}
 
                 <p className="text-[11px] leading-relaxed text-ink-muted">
-                  Tahap uji coba demo: masukkan kode{' '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCodeInput('CERIA-DEMO-2026');
-                      setCodeError(null);
-                    }}
-                    className="font-display cursor-pointer font-bold text-emerald-brand underline decoration-dashed underline-offset-2"
-                  >
-                    CERIA-DEMO-2026
-                  </button>{' '}
-                  untuk langsung mencoba seluruh fitur Paket Lengkap.
+                  Kode diverifikasi aman ke server dan otomatis menyimpan backup progres anak di
+                  cloud agar tidak hilang saat ganti perangkat.
                 </p>
               </form>
             </div>
@@ -306,11 +386,16 @@ export default function PremiumLockModal({
               </div>
               <div>
                 <h3 className="font-title text-2xl text-emerald-brand">
-                  Semua Gembok Sudah Terbuka!
+                  {activatedPlan === 'tpq' ? 'Lisensi TPQ / Sekolah Aktif!' : 'Semua Gembok Terbuka!'}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                  Sekarang seluruh 114 surah, semua mode permainan, pilihan font Arab, audio
-                  berulang, rekam suara, dan sertifikat siap dipakai sepuasnya.
+                  {activatedInstitution ? (
+                    <>
+                      Terima kasih, <strong className="text-ink">{activatedInstitution}</strong>.{' '}
+                    </>
+                  ) : null}
+                  Seluruh 114 surah, semua mode permainan, pilihan font Arab, audio berulang, rekam
+                  suara lokal, sinkronisasi cloud, dan unduh sertifikat PNG siap dipakai.
                 </p>
               </div>
               <button

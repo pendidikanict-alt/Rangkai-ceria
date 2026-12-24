@@ -8,22 +8,31 @@ import {
   Check,
   ArrowRight,
   Lock,
-  RotateCcw,
   Download,
   Flame,
   Pencil,
+  ImageDown,
+  Cloud,
+  CloudDownload,
+  Loader2,
+  LogOut,
 } from 'lucide-react';
 import { getSurahMeta } from '../data/surahs';
 import type { ArabicFontId, GameLevel, PlayerProfile, SusunSubMode } from '../types';
 import { ARABIC_FONT_OPTIONS, computeAwards, computeProfileStats } from '../utils/storage';
 import { isArabicFontUnlocked } from '../utils/access';
+import type { LicenseStatus } from '../utils/api';
+import { downloadCertificatePng } from '../utils/certificateCanvas';
 import StarRow from '../components/StarRow';
+import PWAInstallButton from '../components/PWAInstallButton';
 
 interface ProgressViewProps {
   profiles: PlayerProfile[];
   activeProfile: PlayerProfile;
   isPremium: boolean;
-  activatedCode?: string;
+  licenseStatus: LicenseStatus;
+  syncState: 'idle' | 'saving' | 'saved' | 'error';
+  lastSyncAt?: string | null;
   onSelectProfile: (id: string) => void;
   onAddProfile: (name: string) => void;
   onRenameProfile: (id: string, name: string) => void;
@@ -31,7 +40,9 @@ interface ProgressViewProps {
   onPlaySurah: (surahNumber: number, mode: 'susun' | 'arti', subMode?: SusunSubMode, level?: GameLevel) => void;
   onSelectArabicFont: (fontId: ArabicFontId) => void;
   onRequestUnlock: (reason?: string) => void;
-  onResetToDemo: () => void;
+  onManualSyncSave: () => Promise<void>;
+  onManualSyncLoad: () => Promise<void>;
+  onDeactivateDevice: () => Promise<void>;
 }
 
 const CERT_BG = '/src/assets/images/reward_certificate_bg_1798084513557.jpg';
@@ -70,7 +81,9 @@ export default function ProgressView({
   profiles,
   activeProfile,
   isPremium,
-  activatedCode,
+  licenseStatus,
+  syncState,
+  lastSyncAt,
   onSelectProfile,
   onAddProfile,
   onRenameProfile,
@@ -78,17 +91,52 @@ export default function ProgressView({
   onPlaySurah,
   onSelectArabicFont,
   onRequestUnlock,
-  onResetToDemo,
+  onManualSyncSave,
+  onManualSyncLoad,
+  onDeactivateDevice,
 }: ProgressViewProps) {
   const [newName, setNewName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [exportingPng, setExportingPng] = useState(false);
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false);
+  const [licenseFeedback, setLicenseFeedback] = useState<string | null>(null);
   const stats = computeProfileStats(activeProfile);
   const awards = computeAwards(activeProfile);
   const historyRows = Object.values(activeProfile.surahProgress).sort(
     (a, b) => new Date(b.lastPlayed).getTime() - new Date(a.lastPlayed).getTime()
   );
+
+  const formattedDate = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  async function handleDownloadCertPng() {
+    if (!isPremium) {
+      onRequestUnlock('Fitur unduh sertifikat PNG tersedia di Paket Lengkap.');
+      return;
+    }
+    setExportingPng(true);
+    try {
+      await downloadCertificatePng({
+        profileName: activeProfile.name,
+        institutionName: licenseStatus.institutionName,
+        totalStars: stats.totalStars,
+        surahsCompleted: stats.surahsCompleted,
+        avgAccuracy: stats.avgAccuracy,
+        perfectSurahs: stats.perfectSurahs,
+        streakDays: activeProfile.streakDays,
+        dateText: formattedDate,
+      });
+    } catch {
+      setLicenseFeedback('Gagal mengunduh sertifikat PNG. Gunakan tombol Cetak Sertifikat.');
+    } finally {
+      setExportingPng(false);
+    }
+  }
 
   function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -117,79 +165,189 @@ export default function ProgressView({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (!isPremium) {
-              onRequestUnlock('Fitur cetak sertifikat apresiasi tersedia di Paket Lengkap.');
-              return;
-            }
-            window.print();
-          }}
-          className={`font-display inline-flex cursor-pointer items-center gap-2 self-start rounded-2xl border-2 px-4 py-2.5 text-xs font-semibold sm:self-auto ${
-            isPremium
-              ? 'toy-btn-white border-line-strong bg-surface text-ink'
-              : 'border-[#e6c25b] bg-brass-soft text-brass-deep shadow-[0_3px_0_#e6d08e] hover:bg-[#ffecb8]'
-          }`}
-        >
-          {isPremium ? (
-            <Printer className="h-4 w-4 text-emerald-brand" />
-          ) : (
-            <Lock className="h-4 w-4 text-brass" />
-          )}
-          <span>Cetak Sertifikat</span>
-        </button>
-      </div>
-
-      {/* Status Akses Demo / Paket Lengkap (mudah untuk uji coba pemilik aplikasi) */}
-      <section className="no-print flex flex-col justify-between gap-4 rounded-3xl border-2 border-[#ebd088] bg-gradient-to-r from-[#fff8e1] to-[#edf9f4] p-5 shadow-[0_5px_0_#e7ddb8] sm:flex-row sm:items-center">
-        <div className="flex items-start gap-3.5">
-          <span
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 text-white ${
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <PWAInstallButton />
+          <button
+            type="button"
+            disabled={exportingPng}
+            onClick={handleDownloadCertPng}
+            className={`font-display inline-flex cursor-pointer items-center gap-2 rounded-2xl border-2 px-4 py-2.5 text-xs font-semibold ${
               isPremium
-                ? 'border-emerald-brand-deep bg-emerald-brand shadow-[0_3px_0_var(--color-emerald-brand-deep)]'
-                : 'border-[#e6c25b] bg-brass shadow-[0_3px_0_var(--color-brass-deep)]'
+                ? 'toy-btn-primary border-emerald-brand-deep bg-emerald-brand text-white hover:bg-emerald-brand-hover'
+                : 'border-[#e6c25b] bg-brass-soft text-brass-deep shadow-[0_3px_0_#e6d08e] hover:bg-[#ffecb8]'
+            } disabled:opacity-60`}
+          >
+            {exportingPng ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isPremium ? (
+              <ImageDown className="h-4 w-4" />
+            ) : (
+              <Lock className="h-4 w-4 text-brass" />
+            )}
+            <span>{exportingPng ? 'Menyiapkan...' : 'Unduh PNG'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!isPremium) {
+                onRequestUnlock('Fitur cetak sertifikat apresiasi tersedia di Paket Lengkap.');
+                return;
+              }
+              window.print();
+            }}
+            className={`font-display inline-flex cursor-pointer items-center gap-2 rounded-2xl border-2 px-4 py-2.5 text-xs font-semibold ${
+              isPremium
+                ? 'toy-btn-white border-line-strong bg-surface text-ink'
+                : 'border-[#e6c25b] bg-brass-soft text-brass-deep shadow-[0_3px_0_#e6d08e] hover:bg-[#ffecb8]'
             }`}
           >
-            {isPremium ? <Crown className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
-          </span>
-          <div>
-            <p className="font-display text-sm font-bold text-ink">
-              {isPremium ? 'Status: Paket Lengkap Aktif' : 'Status: Mode Demo Gratis'}
-            </p>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              {isPremium
-                ? `Seluruh 114 surah, 7 mode permainan & alat belajar terbuka${
-                    activatedCode ? ` (Kode: ${activatedCode})` : ''
-                  }.`
-                : '6 surah pendek, Susun Kata, Rangkai Arti & Font Amiri gratis. Buka semua fitur dengan kode aktivasi.'}
-            </p>
+            {isPremium ? (
+              <Printer className="h-4 w-4 text-emerald-brand" />
+            ) : (
+              <Lock className="h-4 w-4 text-brass" />
+            )}
+            <span>Cetak</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Status Lisensi & Sinkronisasi Cloud */}
+      <section className="no-print space-y-3 rounded-3xl border-2 border-[#ebd088] bg-gradient-to-r from-[#fff8e1] to-[#edf9f4] p-5 shadow-[0_5px_0_#e7ddb8]">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3.5">
+            <span
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 text-white ${
+                isPremium
+                  ? 'border-emerald-brand-deep bg-emerald-brand shadow-[0_3px_0_var(--color-emerald-brand-deep)]'
+                  : 'border-[#e6c25b] bg-brass shadow-[0_3px_0_var(--color-brass-deep)]'
+              }`}
+            >
+              {isPremium ? <Crown className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
+            </span>
+            <div>
+              <p className="font-display text-sm font-bold text-ink">
+                {isPremium
+                  ? licenseStatus.plan === 'tpq'
+                    ? 'Status: Paket TPQ / Sekolah Aktif'
+                    : 'Status: Paket Keluarga Aktif'
+                  : 'Status: Mode Demo Gratis'}
+              </p>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                {isPremium
+                  ? `Seluruh 114 surah, 7 mode permainan & alat belajar terbuka${
+                      licenseStatus.codeMasked ? ` (${licenseStatus.codeMasked})` : ''
+                    }${licenseStatus.institutionName ? ` · ${licenseStatus.institutionName}` : ''}.`
+                  : '6 surah pendek, Susun Kata, Rangkai Arti & Font Mushaf Madinah/Amiri gratis. Buka semua fitur dengan kode lisensi.'}
+              </p>
+              {isPremium && (
+                <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-emerald-brand-deep">
+                  <Cloud className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {syncState === 'saving'
+                      ? 'Menyimpan backup ke cloud...'
+                      : syncState === 'error'
+                      ? 'Backup cloud tertunda (akan dicoba ulang saat online).'
+                      : lastSyncAt
+                      ? `Tersinkron ke cloud: ${new Date(lastSyncAt).toLocaleString('id-ID', {
+                          day: 'numeric',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}`
+                      : 'Backup cloud aktif untuk perangkat ini.'}
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {isPremium ? (
+              <>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setLicenseFeedback(null);
+                    try {
+                      await onManualSyncSave();
+                      setLicenseFeedback('Progres berhasil disimpan ke cloud.');
+                    } catch (e) {
+                      setLicenseFeedback(e instanceof Error ? e.message : 'Gagal menyimpan ke cloud.');
+                    }
+                  }}
+                  className="toy-btn-white font-display inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-[#b4e2cf] bg-surface px-3.5 py-2 text-xs font-semibold text-emerald-brand hover:bg-emerald-tint"
+                >
+                  <Cloud className="h-3.5 w-3.5" />
+                  <span>Simpan Cloud</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setLicenseFeedback(null);
+                    try {
+                      await onManualSyncLoad();
+                      setLicenseFeedback('Progres terbaru dipulihkan dari cloud.');
+                    } catch (e) {
+                      setLicenseFeedback(e instanceof Error ? e.message : 'Belum ada backup di cloud.');
+                    }
+                  }}
+                  className="toy-btn-white font-display inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink-muted hover:text-ink"
+                >
+                  <CloudDownload className="h-3.5 w-3.5" />
+                  <span>Pulihkan</span>
+                </button>
+                {confirmDeactivate ? (
+                  <div className="flex items-center gap-1.5 rounded-2xl border-2 border-rose-err/50 bg-rose-soft px-2.5 py-1.5">
+                    <span className="text-[11px] font-bold text-rose-err">Lepas?</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setConfirmDeactivate(false);
+                        await onDeactivateDevice();
+                      }}
+                      className="cursor-pointer rounded-lg bg-rose-err px-2.5 py-1 text-[11px] font-bold text-white"
+                    >
+                      Ya
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeactivate(false)}
+                      className="cursor-pointer rounded-lg border border-line bg-surface px-2 py-1 text-[11px] font-semibold text-ink-muted"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeactivate(true)}
+                    title="Lepas ikatan perangkat ini agar kode bisa dipindahkan ke HP/tablet baru"
+                    className="toy-btn-white font-display inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink-muted hover:text-rose-err"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Lepas Perangkat</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  onRequestUnlock('Masukkan kode lisensi untuk membuka Paket Lengkap.')
+                }
+                className="toy-btn-primary font-display inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-emerald-brand px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-brand-hover"
+              >
+                <Crown className="h-3.5 w-3.5" />
+                <span>Buka Paket Lengkap</span>
+              </button>
+            )}
           </div>
         </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {isPremium ? (
-            <button
-              type="button"
-              onClick={onResetToDemo}
-              className="toy-btn-white font-display inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-line-strong bg-surface px-4 py-2 text-xs font-semibold text-ink-muted hover:text-ink"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Kembali ke Demo</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() =>
-                onRequestUnlock('Masukkan kode aktivasi untuk membuka Paket Lengkap.')
-              }
-              className="toy-btn-primary font-display inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-emerald-brand px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-brand-hover"
-            >
-              <Crown className="h-3.5 w-3.5" />
-              <span>Buka Paket Lengkap</span>
-            </button>
-          )}
-        </div>
+        {licenseFeedback && (
+          <p className="font-display border-t border-[#e9d79e] pt-2 text-xs font-semibold text-emerald-brand-deep">
+            {licenseFeedback}
+          </p>
+        )}
       </section>
 
       {/* Metrics Row */}
@@ -254,6 +412,11 @@ export default function ProgressView({
               <p className="font-display text-xs font-bold tracking-wider text-emerald-brand">
                 Sertifikat Murojaah Al-Qur&apos;an
               </p>
+              {licenseStatus.institutionName && (
+                <p className="font-display mt-1 text-xs font-bold text-brass-deep">
+                  {licenseStatus.institutionName}
+                </p>
+              )}
               <p className="mt-3 text-xs text-ink-muted">Diberikan dengan penuh syukur kepada</p>
               <h3 className="font-display mt-2 text-3xl font-bold text-ink sm:text-4xl">
                 {activeProfile.name}

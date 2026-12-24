@@ -29,6 +29,7 @@ import type {
 } from '../types';
 import { ARABIC_FONT_OPTIONS } from '../utils/storage';
 import { isArabicFontUnlocked, isSubModeUnlocked } from '../utils/access';
+import PWAInstallButton from './PWAInstallButton';
 
 interface HeaderProps {
   route: AppRoute;
@@ -506,8 +507,9 @@ export default function Header({
             })}
           </nav>
 
-          {/* Zone 3: Demo Status + Profile Button */}
+          {/* Zone 3: Install PWA + Demo Status + Profile Button */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <PWAInstallButton compact />
             <button
               type="button"
               onClick={() =>
