@@ -1,11 +1,22 @@
-import { onRequest } from '../functions/api/[[path]].ts';
+import { onRequest } from './functions/api/[[path]]';
+
+interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(colName?: string): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+  run(): Promise<{ success: boolean; meta?: { changes?: number } }>;
+}
+
+interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+}
 
 interface AssetsFetcher {
-  fetch(request: Request): Promise<Response>;
+  fetch(input: Request | URL | string): Promise<Response>;
 }
 
 interface WorkerEnv {
-  DB: Parameters<typeof onRequest>[0]['env']['DB'];
+  DB: D1Database;
   ASSETS: AssetsFetcher;
   ADMIN_PASSCODE?: string;
   SESSION_SECRET?: string;
@@ -15,15 +26,14 @@ export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
 
-    if (url.pathname.startsWith('/api/')) {
+    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+      const subPath = url.pathname.replace(/^\/api\/?/, '').replace(/\/+$/, '');
+      const pathSegments = subPath ? subPath.split('/') : [];
+
       return onRequest({
         request,
-        env: {
-          DB: env.DB,
-          ADMIN_PASSCODE: env.ADMIN_PASSCODE,
-          SESSION_SECRET: env.SESSION_SECRET,
-        },
-        params: {},
+        env,
+        params: { path: pathSegments },
       });
     }
 
