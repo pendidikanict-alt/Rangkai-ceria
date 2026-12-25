@@ -69,3 +69,4 @@ Masuk ke **Cloudflare Dashboard → Workers & Pages → rangkai-ayat-ceria → S
    - Klik **Salin Pesan WA** untuk langsung kirim kode aktivasi rapi ke pembeli.
 
 > **Tips Otomatisasi:** Untuk jualan skala besar, Anda bisa menambahkan endpoint webhook Mayar/Lynk.id di `functions/api/[[path]].ts` agar setiap pembayaran lunas otomatis memanggil fungsi pembuatan kode lisensi di D1.
+
